@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Gate
+  # A command run over the files that a commit will hold: those staged in the
+  # index, and none of the untracked or unstaged changes in the working copy.
+  class Staged
+    # The command, run over the staged files of the repository at +root+, by
+    # default <tt>bundle exec rake</tt>.
+    def initialize: (String root, ?command: Array[String]) -> void
+
+    # Checks the staged files out into a new temporary folder, makes the
+    # folder a Git repository of them (as checks that list the project's files
+    # with Git need), runs the command there, which prints its own output,
+    # removes the folder, and returns whether the files were checked out and the
+    # command succeeded.
+    def run: () -> bool
+
+    private def checked_out: (String folder) -> bool
+
+    private def command: (String folder) -> bool
+
+    private def git: (Array[String] args, chdir: String, ?env: Hash[String, nil]) -> bool
+
+    @root: String
+
+    @command: Array[String]
+  end
+end

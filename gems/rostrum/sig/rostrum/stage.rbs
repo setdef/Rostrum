@@ -1,0 +1,59 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Rostrum
+  # What a camera shoots on: a frame #width pixels wide and #height tall,
+  # filled with #background before each picture is drawn.
+  class Stage < Data
+    # A stage +width+ by +height+ pixels, in +background+.
+    def self.new: (width: Integer, height: Integer, background: Color) -> instance
+                | (Integer width, Integer height, Color background) -> instance
+
+    def initialize: (width: Integer, height: Integer, background: Color) -> void
+
+    # How many pixels wide a frame is.
+    attr_reader width: Integer
+
+    # How many pixels tall a frame is.
+    attr_reader height: Integer
+
+    # The color under every picture.
+    attr_reader background: Color
+
+    # The rectangle the stage covers.
+    def whole: () -> Rect
+
+    # The picture under every frame's: the whole stage in its background.
+    def backdrop: () -> Styled
+
+    # A frame of the stage's size, of +bytes+ in +format+.
+    def frame: (format format, String bytes) -> Frame
+  end
+
+  # How a frame's #bytes hold its pixels: <tt>:rgba</tt>, four bytes a
+  # pixel, red, green, blue, and alpha, not premultiplied, row by row from
+  # the top; or <tt>:png</tt>, the bytes of a PNG file.
+  type format = :rgba | :png
+
+  # One frame a camera shot: #width by #height pixels, held as #format
+  # says.
+  class Frame < Data
+    # A frame +width+ by +height+ pixels, of +bytes+ in +format+.
+    def self.new: (width: Integer, height: Integer, format: format, bytes: String) -> instance
+                | (Integer width, Integer height, format format, String bytes) -> instance
+
+    def initialize: (width: Integer, height: Integer, format: format, bytes: String) -> void
+
+    # How many pixels wide it is.
+    attr_reader width: Integer
+
+    # How many pixels tall it is.
+    attr_reader height: Integer
+
+    # How its bytes hold its pixels.
+    attr_reader format: format
+
+    # Its pixels, a binary String.
+    attr_reader bytes: String
+  end
+end

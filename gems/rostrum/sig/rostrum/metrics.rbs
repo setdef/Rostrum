@@ -1,0 +1,41 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Rostrum
+  # How tall a typeface is at one size, as a camera's renderer measures it:
+  # the numbers a film needs to stand words on a baseline. +to_h+ has the
+  # keywords of +Galley::Type.new+, so
+  # <tt>Galley::Type.new(**metrics.to_h)</tt> lays out lines of the typeface,
+  # with the gem galley. Rostrum doesn't depend on galley.
+  class Metrics < Data
+    # Metrics with the given +ascent+, +descent+, and +cap_height+, in
+    # pixels.
+    def self.new: (ascent: Float, descent: Float, cap_height: Float) -> instance
+                | (Float ascent, Float descent, Float cap_height) -> instance
+
+    def initialize: (ascent: Float, descent: Float, cap_height: Float) -> void
+
+    # How far the typeface rises above its baseline, in pixels.
+    attr_reader ascent: Float
+
+    # How far the typeface falls below its baseline, in pixels.
+    attr_reader descent: Float
+
+    # How far the capital letters rise above the baseline, in pixels.
+    attr_reader cap_height: Float
+
+    # The +y+ at which +Words+ in this font stand on +baseline+ when a
+    # camera draws them unscaled: the baseline moved by half the
+    # difference of the descent and the ascent, each rounded to whole
+    # pixels, which is where the words' +y+ falls between their ascent
+    # line and their descent line.
+    def middle: (Float baseline) -> Float
+
+    private def rise: () -> Integer
+
+    private def fall: () -> Integer
+
+    # The three measurements by name, as +Galley::Type.new+ takes them.
+    def to_h: () -> { ascent: Float, descent: Float, cap_height: Float }
+  end
+end

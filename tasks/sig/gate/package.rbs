@@ -1,0 +1,57 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Gate
+  # A folder of Ruby that the gate checks: the tooling in tasks/, or a gem in
+  # gems/. Each keeps its code in lib/, the signatures and doc comments of that
+  # code in sig/, and its tests in test/, so that every check runs over each
+  # package the same way.
+  class Package < Data
+    # The packages of the repository in +root+: the tooling first, then each
+    # folder of gems/, in order of name.
+    def self.all: (String root) -> Array[Package]
+
+    # The package in +path+, a folder relative to +root+.
+    def self.new: (root: String, path: String) -> instance
+
+    # The repository's folder.
+    attr_reader root: String
+
+    # The package's folder, relative to #root.
+    attr_reader path: String
+
+    # The name of the package's folder, as in <tt>rake test:lota</tt>.
+    def name: () -> String
+
+    # The folder of the package's code, relative to #root.
+    def lib: () -> String
+
+    # The folder of the package's signatures, relative to #root.
+    def sig: () -> String
+
+    # The folder of the package's tests, relative to #root.
+    def test: () -> String
+
+    # Each Ruby file under #lib, relative to #root, in order.
+    def lib_files: () -> Array[String]
+
+    # Each file under #test whose name ends in <tt>_test.rb</tt>, relative to
+    # #root, in order.
+    def test_files: () -> Array[String]
+
+    # The folders that RDoc reads for the package's documentation: #lib and
+    # #sig, of those that exist.
+    def documented: () -> Array[String]
+
+    # The libraries and the signatures of other gems of the repository that
+    # the package's signatures name.
+    def dependencies: () -> Dependencies
+
+    # The command that runs the package's tests, with Ruby's warnings on and
+    # #lib and #test on the load path, through the script +runner+, which
+    # takes the package's folder and its test files.
+    def test_command: (String runner) -> Array[String]
+
+    private def glob: (String folder, String pattern) -> Array[String]
+  end
+end

@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# The standard libraries whose types the signatures name, in the format of RBS's
+# manifest.yaml, from which Steep and RBS load them (Gate::Package#libraries).
+dependencies:
+  - name: json
+  - name: open3
+  - name: tmpdir
+  - name: yaml

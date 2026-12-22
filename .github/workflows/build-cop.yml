@@ -1,0 +1,53 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Cutter's build cop (setdef/Cutter, docs/reference/build-cop.md at the commit
+# pinned here). When a run of Gate or CI on trunk fails, it runs the failed
+# jobs again, and when they fail again, it finds the commit that broke trunk,
+# pushes a revert of it, and starts both workflows on trunk.
+# .config/cutter.yml lists Gate as its per-push workflow, whose red run shows
+# the commit.
+
+name: Build cop
+
+on:
+  workflow_run:
+    workflows: [CI, Gate]
+    types: [completed]
+  # GitHub sends no workflow_run event when a run that a workflow's token
+  # started ends, such as the run after a revert or on a bisect/ branch.
+  # The watch job starts this workflow again after those; the schedule is
+  # for any that nothing started it after.
+  schedule:
+    - cron: "11,41 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+# No concurrency group: Cutter runs one build cop run at a time in the
+# repository, and a group here would also hold each newer run behind a
+# whole run, its watch's wait included.
+
+jobs:
+  build-cop:
+    name: Build cop
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@4ff2b4ec7fa53dabe8ef020033dd1f4c6c790522 # v0.10.13
+    # contents: write, to push a revert and bisect/ branches. actions: write,
+    # to run failed jobs again and start CI, Gate, and, for the watch, this
+    # workflow. issues: write, to file the issues that say what it left for
+    # a person.
+    permissions:
+      contents: write
+      actions: write
+      issues: write
+    with:
+      revert: true
+      watch: true
+      # The App's token lets it revert a commit that changes a workflow
+      # file, which GitHub refuses the run's token. Its key is a secret of
+      # the release environment, which runs for trunk may use; this
+      # workflow runs for trunk, the default branch.
+      app-id: ${{ vars.RELEASE_APP_ID }}
+      app-environment: release
+    secrets:
+      app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}

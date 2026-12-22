@@ -1,0 +1,42 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Gate
+  # What a package's signatures name besides themselves, as the
+  # +dependencies+ of <tt>manifest.yaml</tt> in its sig/ list them: libraries,
+  # which Steep and RBS load by name, and other gems of this repository,
+  # whose sig/ folders they read with the package's own. Steep leaves a
+  # library's signatures out of the target whose own signatures they are,
+  # so a gem of this repository is never loaded as a library.
+  class Dependencies
+    # The name of the gem in +package+'s folder, from its gemspec's file
+    # name, or +nil+ for a folder without one, as the tooling's.
+    def self.gem: (Package package) -> String?
+
+    # Each gemspec in +package+'s folder, by its file name.
+    def self.gemspecs: (Package package) -> Array[String]
+
+    # The dependencies of +package+.
+    def initialize: (Package package) -> void
+
+    # The libraries the manifest lists that are no gem of this repository,
+    # in order; none without a manifest.
+    def libraries: () -> Array[String]
+
+    # The package's sig/, then the signatures of each gem of this repository
+    # that the manifest lists, and of those they list, each folder once.
+    def signatures: () -> Array[String]
+
+    private def inherited: () -> Array[String]
+
+    private def listed: () -> Array[Package]
+
+    private def names: () -> Array[String]
+
+    private def gems: () -> Hash[String?, Package]
+
+    @root: String
+
+    @sig: String
+  end
+end

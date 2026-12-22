@@ -1,0 +1,86 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Rostrum
+  module Asobi
+    # A film shown with asobi's player, as a page or in asobi's live view, which
+    # plays once from a click. With a score, the score plays with it from that
+    # click, the picture keeps to the score's time, and a click restarts both.
+    class Screening < Data
+      # A screening of +film+, with +score+, the path of an audio file that asobi
+      # plays, or silent without one. Raises ArgumentError for a film that isn't
+      # at the player's Page::FPS frames a second, or has more frames than
+      # Page::MINUTE.
+      def self.new: (film: Rostrum::Film, ?score: String?) -> instance
+
+      # The film.
+      attr_reader film: Rostrum::Film
+
+      # The path of its score's audio file, or nil.
+      attr_reader score: String?
+
+      def initialize: (film: Rostrum::Film, ?score: String?) -> void
+
+      # Writes the page that shows the film to +path+, with the score inside it.
+      def save: (String path) -> String
+
+      # Shows the film in asobi's live view, which follows the file of the
+      # sketch that calls it.
+      def show: () -> untyped
+
+      # Yields the film's frames as asobi's motion, played once from a click,
+      # and the options of a page that shows it.
+      private def on_page: [T] () { (untyped motion, Hash[Symbol, untyped] setting) -> T } -> T
+
+      # The film's score, or Silence.
+      private def sound: () -> (Score | singleton(Silence))
+    end
+
+    # A film's score: an audio file whose song asobi's player plays once from a
+    # click, restarts with the film's picture, and keeps the picture to.
+    class Score < Data
+      # The score of the audio file at +path+, or Silence without one.
+      def self.of: (String? path) -> (Score | singleton(Silence))
+
+      # Whether the audio file at +path+, a full path, is a film's score.
+      def self.film?: (String path) -> bool
+
+      # Remembers the audio file at +path+, a full path, as a film's score.
+      def self.mark: (String path) -> true
+
+      self.@files: Hash[String, true]
+
+      # The score of the audio file at +path+, a full path.
+      def self.new: (String path) -> instance
+
+      # The full path of its audio file.
+      attr_reader path: String
+
+      # asobi's song of it.
+      def song: () -> ::Asobi::Song
+
+      # Has the sketch running now play it while it shows.
+      def play: () -> nil
+
+      # Its path, remembered as a film's score.
+      private def marked: () -> String
+
+      # A song's entry in a reel, marked "film": true when the song is a film's
+      # score.
+      module Entry : ::Asobi::Song
+        # The song as a reel carries it, with "film": true when its audio file
+        # is a film's score.
+        def entry: (*untyped) -> Hash[String, untyped]
+      end
+    end
+
+    # The sound of a film without a score: no song, and nothing to play.
+    module Silence
+      # No song.
+      def self.song: () -> nil
+
+      # Plays nothing.
+      def self.play: () -> nil
+    end
+  end
+end

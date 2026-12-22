@@ -1,0 +1,46 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Rostrum
+  # An affine transform, as Canvas 2D and Core Graphics give one: a point
+  # x, y goes to <tt>a * x + c * y + e</tt>, <tt>b * x + d * y + f</tt>.
+  class Matrix < Data
+    # A matrix that moves every point +right+ and +down+.
+    def self.translation: (Float right, Float down) -> Matrix
+
+    # The matrix of the six numbers.
+    def self.new: (a: Float, b: Float, c: Float, d: Float, e: Float, f: Float) -> instance
+                | (*Float numbers) -> instance
+
+    def initialize: (a: Float, b: Float, c: Float, d: Float, e: Float, f: Float) -> void
+
+    # How far x goes along x.
+    attr_reader a: Float
+
+    # How far x goes along y.
+    attr_reader b: Float
+
+    # How far y goes along x.
+    attr_reader c: Float
+
+    # How far y goes along y.
+    attr_reader d: Float
+
+    # The move along x.
+    attr_reader e: Float
+
+    # The move along y.
+    attr_reader f: Float
+
+    # The six numbers, in the order a, b, c, d, e, f.
+    def to_a: () -> [Float, Float, Float, Float, Float, Float]
+
+    # <tt>a * d - b * c</tt>: how many times it multiplies an area, negative
+    # when it flips.
+    def determinant: () -> Float
+
+    # How much it stretches an area, as a length: the square root of its
+    # determinant's size. A matrix that doubles every length stretches 2.
+    def stretch: () -> Float
+  end
+end

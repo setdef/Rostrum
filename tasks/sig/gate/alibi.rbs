@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Gate
+  # The alibi check, run from the repository's root as if by hand: with none
+  # of the variables that Git sets for a hook in its environment.
+  class Alibi
+    # The check, run from +root+ as +command+.
+    def initialize: (String root, ?command: Array[String]) -> void
+
+    # Runs the command, which prints its own output, and returns whether it
+    # succeeded.
+    def run: () -> bool
+
+    @root: String
+
+    @command: Array[String]
+  end
+end

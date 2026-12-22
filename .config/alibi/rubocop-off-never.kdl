@@ -1,0 +1,43 @@
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    RuboCop's cops hold everywhere in the project: fix the code instead of
+    switching a cop off. RuboCop stops running a cop after a directive comment,
+    such as # rubocop:disable or # rubocop:todo; in every file when a
+    .rubocop*.yml has Enabled: false for it; in the files a cop's or AllCops'
+    Exclude lists; and, given --except, in every file of that run. With
+    DisabledByDefault: true, it runs only the cops that a configuration lists
+    with Enabled: true. The project bans each, so that a cop that stops holding
+    somewhere, or never runs, has a reason on the record.
+
+    The pattern matches every directive comment RuboCop 1.93 reads, with any
+    spaces around the colon; Enabled with false, no, or off, DisabledByDefault
+    with true, yes, or on, each in any case, and an Exclude key, each at the
+    start of a line; and the --except flag. The glob covers every Ruby file git
+    tracks, in every package, Rake tasks included, and every .rubocop*.yml.
+    Markdown is left out, since its prose quotes the directives.
+    """#
+files "{**/*.rb,**/*.rake,**/*.gemspec,**/Gemfile,Rakefile,Steepfile,**/exe/*,**/.rubocop*.yml}"
+pattern #"#\s*rubocop\s*:|^[ \t]*Enabled[ \t]*:[ \t]*(?i:false|no|off)\b|^[ \t]*DisabledByDefault[ \t]*:[ \t]*(?i:true|yes|on)\b|^[ \t]*Exclude[ \t]*:|--except\b"#
+
+alibi ".rubocop_baseline.yml" {
+    id "fbdf34b"
+    snippet #"""
+          DisabledByDefault: true
+        """#
+    tried #"""
+        Set `DisabledByDefault` to false in .rubocop_baseline.yml, so that RuboCop 1.93 runs its default set of cops beside the ones the baseline turns on. RuboCop reported 31 offenses from 5 cops in the Ruby files git tracks: 14 Layout/LineLength, 9 Style/Documentation, 5 Style/FormatStringToken, 2 Bundler/OrderedGems, and 1 Lint/MissingSuper, and a notice for each pending cop. Style/Documentation asks for a comment above each class and module, which CONTRIBUTING.md ("Writing code") forbids in lib/.
+        """#
+    evidence #"""
+        Change `DisabledByDefault: true` to `false` in .rubocop_baseline.yml and run `bundle exec rubocop --format offenses --only-recognized-file-types` on the files git tracks, at 5dfb6c8: 31 offenses from 5 cops. .rubocop.yml says the baseline is a copy of RDoculous's .rubocop_baseline.yml, which turns on each cop its authors chose by name, with `Enabled: true`.
+        """#
+    unfixable #"""
+        The baseline is a chosen set of cops: it lists, with `Enabled: true`, each cop its authors chose, and with `DisabledByDefault` RuboCop leaves every other cop off until someone chooses it. With it false, RuboCop runs its default set beside the baseline's cops, and 5 of them report offenses, among them Style/Documentation, which asks for what CONTRIBUTING.md forbids. RuboCop 1.93's versioning page says that RuboCop turns on every pending cop at once in a major release, such as 2.0, so that upgrade would add more cops that nobody chose. Keeping each such cop off would take an `Enabled: false` for it, which this file bans one by one.
+        """#
+    reason #"""
+        .rubocop_baseline.yml is an opt-in set of cops: it lists, with `Enabled: true`, the cops its authors chose, and with `DisabledByDefault` RuboCop leaves the rest off, its default set included. So the project's RuboCop rules are the ones someone chose, and a cop that RuboCop turns on by default joins them only when someone lists it in the baseline.
+        """#
+}
+
+seal "sha256:073d77843c06b6d2e7c69de876ad7be57a9541db46e9bb8e3bcfd55f9747ba77"

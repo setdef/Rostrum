@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Films made into frames, by any camera. A film's code says what its
+# picture is at any time; Rostrum asks it for the picture of every frame,
+# and a camera draws each one. Rostrum draws nothing and doesn't load a
+# drawing library: each camera is a separate gem.
+#
+# A picture is a tree of plain values: shapes, words, and images, placed
+# under matrices and styled, in groups. Lengths are in pixels of the
+# frame, from its top left corner, x to the right and y down.
+module Rostrum
+  # Anything a frame can show: a shape, words, or an image, or pictures
+  # arranged.
+  type picture = Rect | Path | Words | Image | Placed | Styled | Group
+
+  # What a camera draws a picture with: one method for each kind of
+  # picture, which the picture's +draw+ calls. A
+  # painter draws an arrangement's pictures by calling their +draw+ in
+  # turn, so it walks the whole tree.
+  interface _Painter
+    # Draws +rect+ in the fill and line around it.
+    def rect: (Rect rect) -> void
+
+    # Draws +path+ in the fill and line around it.
+    def path: (Path path) -> void
+
+    # Draws +words+ in the fill and line around them.
+    def words: (Words words) -> void
+
+    # Draws +image+.
+    def image: (Image image) -> void
+
+    # Draws a placed picture, under its matrix.
+    def placed: (Placed placed) -> void
+
+    # Draws a styled picture, in its look.
+    def styled: (Styled styled) -> void
+
+    # Draws a group's pictures, in its look.
+    def group: (Group group) -> void
+  end
+end

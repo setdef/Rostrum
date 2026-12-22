@@ -1,0 +1,156 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Rostrum
+  # A file that ffmpeg writes from frames: where it goes, the command
+  # that runs ffmpeg, and ffmpeg's options for writing it.
+  interface _Output
+    # Where the file goes.
+    def path: () -> String
+
+    # The command that runs ffmpeg, and any arguments before ffmpeg's own.
+    def ffmpeg: () -> Array[String]
+
+    # ffmpeg's options for writing the file.
+    def options: () -> Array[String]
+  end
+
+  # The files a film becomes: a video of its frames and its score, and its
+  # score alone, as a WAVE file.
+  class Print < Data
+    # ffmpeg's filters that convert sRGB frames to BT.709 YUV and tag the
+    # video as BT.709.
+    BT709: String
+
+    # ffmpeg's options for the video: H.264 at a constant quality of 16,
+    # the frames' sRGB converted to BT.709 YUV and tagged as BT.709, set
+    # to play while it downloads. Without the conversion, ffmpeg converts
+    # with BT.601's coefficients and leaves the video untagged, and a
+    # player that takes such a video for BT.709, as players commonly do
+    # with high-definition video, shows its colors shifted.
+    OPTIONS: Array[String]
+
+    # A print to the video file +path+, with the score in the WAVE file
+    # +wave+ (unless given, beside the video, named as it is but ending in
+    # <tt>.wav</tt>), made by running +ffmpeg+, a command and any arguments
+    # before ffmpeg's own (<tt>["ffmpeg"]</tt>, found on the PATH, unless
+    # given).
+    def self.new: (path: String, ?wave: String, ?ffmpeg: Array[String]) -> instance
+
+    def initialize: (path: String, ?wave: String, ?ffmpeg: Array[String]) -> void
+
+    # Where the video goes.
+    attr_reader path: String
+
+    # Where the score goes.
+    attr_reader wave: String
+
+    # The command that runs ffmpeg.
+    attr_reader ffmpeg: Array[String]
+
+    # OPTIONS.
+    def options: () -> Array[String]
+
+    # Writes +film+'s score, if it has one, to #wave, then has +camera+
+    # shoot every frame and pipes each to ffmpeg as it comes, which writes
+    # the video, with the score as its sound, in AAC. Raises IOError when
+    # ffmpeg fails, and ArgumentError for a film without frames.
+    def make: (Film film, _Camera camera) -> void
+
+    private def soundtrack: (_Score? score) -> String?
+  end
+
+  # One frame of a film, as an image file, such as a PNG.
+  class Still < Data
+    # ffmpeg's options for writing one image.
+    OPTIONS: Array[String]
+
+    # A still to the image file +path+, whose ending, such as
+    # <tt>.png</tt>, says its kind, made by running +ffmpeg+
+    # (<tt>["ffmpeg"]</tt> unless given).
+    def self.new: (path: String, ?ffmpeg: Array[String]) -> instance
+
+    def initialize: (path: String, ?ffmpeg: Array[String]) -> void
+
+    # Where the image goes.
+    attr_reader path: String
+
+    # The command that runs ffmpeg.
+    attr_reader ffmpeg: Array[String]
+
+    # OPTIONS.
+    def options: () -> Array[String]
+
+    # Writes +frame+, such as Film#still gives. Raises IOError when ffmpeg
+    # fails.
+    def make: (Frame frame) -> void
+  end
+
+  # How ffmpeg reads frames, and a sound, for an output.
+  class Encoder < Data
+    # ffmpeg's options for printing errors alone and writing over a file.
+    QUIET: Array[String]
+
+    # ffmpeg's options for the sound: AAC at 192 kbit/s.
+    AUDIO: Array[String]
+
+    # ffmpeg's options for reading frames like +frame+ from standard
+    # input: raw at its size, or as PNG images.
+    def self.input: (Frame frame) -> Array[String]
+
+    # An encoder of +output+ from frames at +fps+ a second, with the
+    # sound file +sound+ (none unless given).
+    def self.new: (output: _Output, fps: Integer, ?sound: String?) -> instance
+
+    def initialize: (output: _Output, fps: Integer, ?sound: String?) -> void
+
+    # What it writes.
+    attr_reader output: _Output
+
+    # How many frames come a second.
+    attr_reader fps: Integer
+
+    # The sound file that goes with them, or +nil+.
+    attr_reader sound: String?
+
+    # The command that writes the output from frames like +frame+.
+    def command: (Frame frame) -> Array[String]
+
+    # Starts ffmpeg for frames like +frame+, and answers the pipe to
+    # write each frame's bytes to.
+    def open: (Frame frame) -> IO
+
+    # Closes +pipe+, which waits for ffmpeg to finish; raises IOError when
+    # it fails.
+    def close: (IO pipe) -> void
+
+    private def frames: (Frame frame) -> Array[String]
+
+    private def score: () -> Array[String]
+  end
+
+  # Frames on their way to ffmpeg: the first frame starts it, so that it
+  # reads frames of the format and size the camera gives.
+  class Recording
+    # A recording that +encoder+ writes.
+    def initialize: (Encoder encoder) -> void
+
+    # Has +camera+ shoot every frame of +film+, writes each as it comes,
+    # and waits for ffmpeg to finish.
+    def record: (Film film, _Camera camera) -> void
+
+    # Writes +frame+ alone, and waits for ffmpeg to finish.
+    def close_after: (Frame frame) -> void
+
+    # Writes +frame+'s bytes to ffmpeg, starting it at the first frame.
+    def <<: (Frame frame) -> Integer
+
+    # Waits for ffmpeg to finish; raises IOError when it fails, and
+    # ArgumentError when no frame came.
+    def close: () -> void
+
+    @encoder: Encoder
+
+    @pipe: IO?
+  end
+end

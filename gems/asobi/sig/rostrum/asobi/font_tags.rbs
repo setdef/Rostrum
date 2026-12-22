@@ -1,0 +1,127 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: MIT-0
+
+module Asobi
+  # A text's weight and spacing, for asobi 0.4.0, which has neither: tags in
+  # the list of the text's font names, which a browser skips as fonts it
+  # can't find, and which the player and the SVG writer read.
+  module FontTags
+    # The weights by name.
+    WEIGHTS: Hash[Symbol, Integer]
+
+    # A tag in a list of font names.
+    TAG: Regexp
+
+    # The SVG attribute of each tag.
+    ATTRIBUTES: Hash[String, String]
+
+    # How the spacing is given, for its error message.
+    SPACED: String
+
+    # +weight+, <tt>:normal</tt>, <tt>:bold</tt>, or a whole number from 1
+    # to 1000, as a number; raises ArgumentError for any other.
+    def self.weight: (untyped weight) -> Integer
+
+    # The SVG attribute of the tag +tag+ at +value+.
+    def self.attribute: (String tag, String value) -> String
+
+    # The text word's options, with their weight and spacing put into the
+    # font.
+    class Tags < Data
+      # The text word's +options+.
+      def self.new: (Hash[Symbol, untyped] options) -> instance
+
+      # The options as given.
+      attr_reader options: Hash[Symbol, untyped]
+
+      # The options asobi's text word takes: those given, with the font
+      # tagged, and without the weight and the spacing.
+      def put: () -> Hash[Symbol, untyped]
+
+      # The font, tagged with any weight and spacing.
+      def font: () -> String?
+
+      # The tags, then the font, or asobi's own when none was given.
+      def tagged: () -> String
+
+      # The font as given.
+      def family: () -> String?
+
+      # The tags of the spacing and the weight given.
+      def names: () -> Array[String]
+
+      private def spacing: () -> String?
+
+      private def weight: () -> String?
+    end
+
+    # Words as asobi hands them to its SVG writer.
+    class Words < Data
+      # The words, as asobi's painter gets them.
+      def self.new: (String string, Float size, String font, Symbol origin, Float x, Float y) -> instance
+                  | (*untyped words) -> instance
+
+      # The words.
+      attr_reader string: String
+
+      # Their size.
+      attr_reader size: Float
+
+      # Their font names, tags included.
+      attr_reader font: String
+
+      # Which point of them is at #x, #y.
+      attr_reader origin: Symbol
+
+      # Where they are across.
+      attr_reader x: Float
+
+      # Where they are along.
+      attr_reader y: Float
+
+      # The SVG the block gives of the words without tags, with each tag as
+      # an attribute.
+      def svg: () { (Words untagged) -> String } -> String
+
+      # The words without their tags.
+      def untagged: () -> Words
+
+      # Each tag as an SVG attribute.
+      def attributes: () -> String
+
+      # Whether the words are centered on their point.
+      def centered?: () -> bool
+
+      # The tags, as [name, value], the weight first.
+      def tags: () -> Array[[String, String]]
+    end
+
+    # The text word, with a weight and a spacing.
+    module Word : Shapes
+      # Letters as a picture, centered on the origin:
+      #
+      #   text("ruby", weight: :bold)
+      #   text("ruby", font: "system-ui", weight: 300)
+      #   text("ruby", spacing: 2)     2 more units after every letter
+      #   text("ruby", spacing: -0.5)  closer together
+      #
+      # +weight+ is :normal, :bold, or a CSS font weight from 1 to 1000;
+      # raises ArgumentError for any other weight, and TypeError when
+      # +spacing+ isn't a number.
+      def text: (?String string, **untyped options) -> untyped
+    end
+
+    # The SVG writer, writing tags as attributes.
+    module WriteSVG : _SVGText
+      # The SVG of words in a font with tags.
+      def text: (*untyped painted) -> String
+    end
+  end
+
+  # What writes words as SVG.
+  interface _SVGText
+    # The SVG of words: a string, its size, its font, its origin, and
+    # where it is.
+    def text: (*untyped words) -> String
+  end
+end

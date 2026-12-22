@@ -1,0 +1,26 @@
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    Steep checks every call in each package, and steep check fails on each
+    diagnostic of warning or above. Steep stops checking a line or a region of
+    a Ruby or RBS file at a # steep:ignore comment, with its :start and :end
+    forms, and stops checking that a method is defined when a # @dynamic
+    annotation lists it. It leaves out of the check the files that the
+    Steepfile's ignore and ignore_signature list; steep check passes a
+    diagnostic set to :hint, :information, or nil there; and a preset (default,
+    lenient, or silent) gives every diagnostic its level in place of the levels
+    the Steepfile raises. steep check's --severity-level flag moves the level it
+    fails on. The project bans each, so that a check Steep doesn't make has a
+    reason on the record.
+
+    The pattern matches the two comments with any spaces after the #, the two
+    ignore settings at the start of a line, a diagnostic of Steep's Ruby module
+    mapped or assigned to one of those three levels, the three presets, and the
+    flag. The glob covers every Ruby file git tracks, Rake tasks and the
+    Steepfile included, and every RBS file.
+    """#
+files "{**/*.rb,**/*.rake,**/*.gemspec,**/Gemfile,Rakefile,Steepfile,**/exe/*,**/*.rbs}"
+pattern #"#\s*steep:ignore\b|#\s*@dynamic\b|^[ \t]*ignore(?:_signature)?\b|Ruby::\w+\s*=>\s*(?::hint|:information|nil)\b|Ruby::\w+\]\s*=\s*(?::hint|:information|nil)\b|\bRuby\.(?:default|lenient|silent)\b|--severity-level\b"#
+
+seal "sha256:15498b88cb20d736fa90f366e9455aa398e0cdb1553f956d27eaaa467e5f3920"

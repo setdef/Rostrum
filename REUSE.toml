@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+version = 1
+
+# The project's code and configuration are AGPL-3.0-or-later, and its
+# documentation CC-BY-SA-4.0. Both are copyleft, so each file states its
+# license in an SPDX header. The files below have no room for one.
+
+# The project's rules, its security policy, and its changelogs begin as
+# they were written, with no SPDX header, so their license is listed here.
+[[annotations]]
+path = ["AGENTS.md", "CHANGELOG.md", "gems/*/CHANGELOG.md", "CLAUDE.md", "CONTRIBUTING.md", "SECURITY.md"]
+SPDX-FileCopyrightText = "2026 setdef"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+# Bundler writes Gemfile.lock, in a format that has no comments.
+[[annotations]]
+path = "Gemfile.lock"
+SPDX-FileCopyrightText = "2026 setdef"
+SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+# .rubocop_baseline.yml is a copy of a file under MIT, and keeps its authors'
+# SPDX header. REUSE uses only the last table that matches a file, so this
+# table, which gives neither a license nor a copyright, leaves the header as
+# the file's only information.
+[[annotations]]
+path = ".rubocop_baseline.yml"
+precedence = "closest"
+
+# Alibi writes each file of .config/alibi/ and seals it, so a header added by
+# hand would break the seal.
+[[annotations]]
+path = ".config/alibi/*.kdl"
+SPDX-FileCopyrightText = "2026 setdef"
+SPDX-License-Identifier = "AGPL-3.0-or-later"

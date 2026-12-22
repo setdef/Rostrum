@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# The tooling of the gate, the checks that every change to the repository
+# passes before it is committed: which packages there are, how the checks run
+# at once, and what their tools report.
+module Gate
+end

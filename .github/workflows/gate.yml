@@ -1,0 +1,64 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# The gate, `bundle exec rake`, on Linux, for each push to trunk or to a gem's
+# release branch, so that each push gets a separate verdict within minutes.
+
+
+name: Gate
+
+on:
+  push:
+    branches: [trunk, "*/release/*"]
+  # Cutter's build cop starts this workflow on trunk after it pushes a
+  # revert, since GitHub starts no workflow for a push made with a run's
+  # token.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Each push has a group named for its commit, so no push waits behind
+# another's run or replaces it. A rerun of a run's failed jobs and a run
+# started by workflow_dispatch each get a separate group, so that they don't
+# wait behind the first.
+concurrency:
+  group: gate-${{ github.sha }}${{ (github.event_name == 'workflow_dispatch' || github.run_attempt != '1') && format('-{0}-{1}', github.run_id, github.run_attempt) || '' }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # Install exactly what Gemfile.lock locks, or fail.
+  BUNDLE_FROZEN: "true"
+
+jobs:
+  gate:
+    name: Gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # bin/setup installs mise.toml's tools and the bundle. The cache holds
+      # mise's folder, and with it the gems, which install into mise's Ruby,
+      # so its key holds the SHA-256 of Gemfile.lock, and the cache is saved
+      # once the job ends, after bin/setup has installed them.
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        env:
+          LOCKS: ${{ hashFiles('Gemfile.lock') }}
+        with:
+          version: 2026.12.7
+          install: false
+          cache_save_post: true
+          cache_key: "{{default}}-{{env.LOCKS}}"
+
+      - name: Set up
+        run: bin/setup
+
+      - name: Run the gate
+        run: mise x -- bundle exec rake

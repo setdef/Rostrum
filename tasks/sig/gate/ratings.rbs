@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Gate
+  # The rating, from A to F, that RubyCritic gives each file it reads.
+  class Ratings
+    # The ratings in +report+, the text of the report.json that RubyCritic's
+    # JSON format writes.
+    def initialize: (String report) -> void
+
+    # A line for each file rated below A, with its path and its rating.
+    def below_a: () -> Array[String]
+
+    @ratings: Hash[String, String]
+  end
+end

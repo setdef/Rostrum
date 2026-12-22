@@ -1,0 +1,62 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Rostrum
+  # A picture under a matrix: moved, turned, or resized.
+  class Placed < Data
+    # +picture+ under +matrix+.
+    def self.new: (matrix: Matrix, picture: picture) -> instance
+                | (Matrix matrix, picture picture) -> instance
+
+    def initialize: (matrix: Matrix, picture: picture) -> void
+
+    # Where each point of the picture goes.
+    attr_reader matrix: Matrix
+
+    # The picture placed.
+    attr_reader picture: picture
+
+    # Hands it to +painter+'s +placed+.
+    def draw: (_Painter painter) -> void
+  end
+
+  # A picture in a look.
+  class Styled < Data
+    # +picture+ in +look+.
+    def self.new: (look: Look, picture: picture) -> instance
+                | (Look look, picture picture) -> instance
+
+    def initialize: (look: Look, picture: picture) -> void
+
+    # How it is painted.
+    attr_reader look: Look
+
+    # The picture styled.
+    attr_reader picture: picture
+
+    # Hands it to +painter+'s +styled+.
+    def draw: (_Painter painter) -> void
+
+    # The picture, alone in an Array, so that a painter can draw a styled
+    # picture as it draws a group: pictures in a look.
+    def pictures: () -> Array[picture]
+  end
+
+  # Pictures together, drawn in order, the last on top, in one look. An
+  # empty group draws nothing.
+  class Group < Data
+    # +pictures+ in +look+ (a look that changes nothing unless given).
+    def self.new: (pictures: Array[picture], ?look: Look) -> instance
+
+    def initialize: (pictures: Array[picture], ?look: Look) -> void
+
+    # The pictures, the last on top.
+    attr_reader pictures: Array[picture]
+
+    # How they are painted.
+    attr_reader look: Look
+
+    # Hands it to +painter+'s +group+.
+    def draw: (_Painter painter) -> void
+  end
+end

@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Only what the tooling calls of Bundler, which ships no signatures.
+module Bundler
+  # Runs the block with the environment as it was before Bundler changed it,
+  # as in a shell where +bundle exec+ was never run.
+  def self.with_unbundled_env: [T] () { () -> T } -> T
+end

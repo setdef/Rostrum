@@ -1,0 +1,486 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Rostrum
+  # A camera for Rostrum that draws films with Lota, LÖVE's engine for
+  # Ruby, inside a running Lota game, which has the window and the graphics
+  # context Lota draws with. Give the camera the Lota module; the gem doesn't
+  # load it. _Lota declares what the camera calls.
+  module Lota
+    # The camera: Rostrum::_Camera, drawing each picture on one canvas and
+    # yielding its pixels raw, and Rostrum::_Ruler, measuring text in the
+    # fonts it draws with.
+    class Camera
+      # A camera that draws through +lota+, with the font file of each family
+      # in +fonts+, by family name.
+      def initialize: (lota: _Lota, fonts: Hash[String, String]) -> void
+
+      # Draws each of +pictures+ on +stage+, over its backdrop, and yields
+      # each frame.
+      def shoot: (Rostrum::Stage stage, Enumerable[Rostrum::picture] pictures) { (Rostrum::Frame frame) -> void } -> void
+
+      # The ascent, descent, and cap height of +font+, in pixels, as the
+      # Lota font reports its ascent and descent, in whole pixels, and as the
+      # glyph "H" rises above the baseline. Each font is measured once.
+      def metrics: (Rostrum::Font font) -> Rostrum::Metrics
+
+      # The width of +text+ in +font+, in pixels, its spacing included, as
+      # the camera measures the words it centers.
+      def width: (String text, Rostrum::Font font) -> Float
+
+      @lota: _Lota
+
+      @typeface: Typeface
+    end
+
+    # What a painter draws words and images with: typefaces, and decoded
+    # pictures.
+    class Studio < Data
+      # A studio for +lota+, with the fonts of +typeface+.
+      def self.of: (_Lota lota, Typeface typeface) -> Studio
+
+      # A studio of +typeface+ and +pictures+.
+      def self.new: (Typeface typeface, Pictures pictures) -> instance
+
+      def initialize: (typeface: Typeface, pictures: Pictures) -> void
+
+      # The typefaces.
+      attr_reader typeface: Typeface
+
+      # The decoded pictures.
+      attr_reader pictures: Pictures
+    end
+
+    # One canvas, multisampled 8 times, with a stencil, which every frame of
+    # a film is drawn on in turn.
+    class Sheet
+      # A canvas the size of +stage+.
+      def self.canvas: (_Graphics graphics, Rostrum::Stage stage) -> Object
+
+      # A sheet for frames of +stage+, drawn through +lota+ with the fonts of
+      # +typeface+.
+      def initialize: (_Lota lota, Rostrum::Stage stage, Typeface typeface) -> void
+
+      # +picture+ drawn over the stage's backdrop, as a frame.
+      def shot: (Rostrum::picture picture) -> Rostrum::Frame
+
+      private def drawing: () { () -> void } -> void
+
+      @graphics: _Graphics
+
+      @stage: Rostrum::Stage
+
+      @canvas: Object
+
+      @painter: Painter
+    end
+
+    # How opaque, and in which color, the pen draws: its alpha, and a tint
+    # that stands in for every color, as a shadow's does.
+    class Ink < Data
+      # Ink at +alpha+, tinted +tint+ or not at all.
+      def self.new: (Float alpha, Rostrum::Color? tint) -> instance
+                  | (alpha: Float, tint: Rostrum::Color?) -> instance
+
+      def initialize: (alpha: Float, tint: Rostrum::Color?) -> void
+
+      # How opaque everything is drawn.
+      attr_reader alpha: Float
+
+      # The color drawn in place of every color, or +nil+.
+      attr_reader tint: Rostrum::Color?
+
+      # The color LÖVE draws +color+ in.
+      def of: (Rostrum::Color color) -> Array[Float]
+    end
+
+    # LÖVE's drawing calls, with an ink and a stencil.
+    class Pen
+      # The last two rows of a 2D affine transform in 4 by 4.
+      DEPTH: Array[Float]
+
+      # +matrix+'s 4 by 4 rows, as LÖVE takes a transform.
+      def self.rows: (Rostrum::Matrix matrix) -> Array[Float]
+
+      # A pen drawing through +lota+, opaque and untinted.
+      def initialize: (_Lota lota) -> void
+
+      # Lota's graphics.
+      attr_reader graphics: _Graphics
+
+      # Yields with everything +opacity+ times as opaque. LÖVE has no layer,
+      # so overlapping parts show through each other.
+      def faded: [T] (Float opacity) { () -> T } -> T
+
+      # Yields with every color drawn in +color+.
+      def tinted: [T] (Rostrum::Color color) { () -> T } -> T
+
+      # Sets the color to +color+, in the ink.
+      def ink: (Rostrum::Color color) -> void
+
+      # Fills the polygon of +points+.
+      def fill: (Array[Float] points) -> void
+
+      # Draws a line +width+ wide round the polygon of +points+.
+      def outline: (Array[Float] points, Float width) -> void
+
+      # Yields with +matrix+ applied.
+      def under: [T] (Rostrum::Matrix matrix) { () -> T } -> T
+
+      # Sets the stencil mode.
+      def stencil: (Symbol? mode) -> void
+
+      # Yields, and turns the stencil off after if it was set.
+      def stencilled: [T] () { () -> T } -> T
+
+      private def transform: (Rostrum::Matrix matrix) -> _Transform
+
+      private def inked: [T] (Ink ink) { () -> T } -> T
+
+      @math: _Math
+
+      @ink: Ink
+
+      @stencil: Symbol?
+    end
+
+    # The points of a path's outlines, each a polygon, the curves in
+    # straight steps.
+    class Polygons
+      # How many straight steps a curve takes.
+      STEPS: Integer
+
+      # A shape's corners, clockwise from its top left.
+      def self.corners: (Rostrum::Rect | Rostrum::Image shape) -> Array[Float]
+
+      # The point a move or a line goes to, flat.
+      def self.point: (Rostrum::command command) -> Array[Float]
+
+      # The polygons of +path+, each at least three points.
+      def self.of: (Rostrum::Path path) -> Array[Array[Float]]
+
+      # The polygons of +commands+.
+      def initialize: (Array[Rostrum::command] commands) -> void
+
+      # The polygons, each at least three points.
+      def to_a: () -> Array[Array[Float]]
+
+      # Starts an outline.
+      def move: (Rostrum::command command) -> Array[Array[Float]]
+
+      # Adds a point.
+      def line: (Rostrum::command command) -> Array[Float]
+
+      # Adds points along a curve.
+      def cubic: (Rostrum::command command) -> Array[Float]
+
+      # Closes the outline, which a polygon is already.
+      def close: (Rostrum::command command) -> nil
+
+      private def curve: (Rostrum::command command) -> Array[Float]
+
+      @outlines: Array[Array[Float]]
+    end
+
+    # A cubic Bézier curve from a start through two control points.
+    class Curve
+      # The binomial coefficients of a cubic.
+      BINOMIAL: Array[Integer]
+
+      # The Bernstein weights of the four points at +time+, from 0 to 1.
+      def self.weights: (Float time) -> Array[Float]
+
+      # One Bernstein weight.
+      def self.term: (Integer count, Integer index, Float time) -> Float
+
+      # The curve from +start+ through +controls+, the control points and
+      # the end, flat.
+      def initialize: (Array[Float] start, Array[Float] controls) -> void
+
+      # Points along the curve, flat, without the start.
+      def points: () -> Array[Float]
+
+      private def point: (Array[Float] weights) -> Array[Float]
+
+      private def axis: (Array[Float] weights, Integer index) -> Float
+
+      @corners: Array[Array[Float]]
+    end
+
+    # Pictures decoded from PNG files, each once.
+    class Pictures
+      # The pictures decoded through +lota+.
+      def initialize: (_Lota lota) -> void
+
+      # +image+ decoded, over its rectangle.
+      def plate: (Rostrum::Image image) -> Plate
+
+      # The picture of +png+.
+      def []: (String png) -> _Picture
+
+      @image: _ImageClass
+
+      @filesystem: _Filesystem
+
+      @decoded: Hash[String, _Picture]
+    end
+
+    # A decoded picture stretched over an image's rectangle.
+    class Plate < Data
+      # +picture+ stretched over +image+'s rectangle.
+      def self.new: (_Picture picture, Rostrum::Image image) -> instance
+
+      def initialize: (picture: _Picture, image: Rostrum::Image) -> void
+
+      # The decoded picture.
+      attr_reader picture: _Picture
+
+      # The image it stands for.
+      attr_reader image: Rostrum::Image
+
+      # Draws it.
+      def draw: (_Graphics graphics) -> void
+
+      # Its left, top, turn, and stretch.
+      def place: () -> Array[Float]
+
+      # How far it is stretched across.
+      def across: () -> Float
+
+      # How far it is stretched down.
+      def down: () -> Float
+    end
+
+    # Fonts, from their files, by Rostrum::Font.
+    class Typeface
+      # Faces made through +lota+, from +files+, by family name.
+      def initialize: (_Lota lota, Hash[String, String] files) -> void
+
+      # The face of +font+.
+      def face: (Rostrum::Font font) -> Face
+
+      # A Lota font of +font+'s family and size.
+      def font: (Rostrum::Font font) -> _Font
+
+      # A Lota rasterizer of +font+'s family and size, at the DPI scale of
+      # +drawn+, the Lota font of +font+, so it makes the glyphs that font
+      # draws.
+      def rasterizer: (Rostrum::Font font, _Font drawn) -> _Rasterizer
+
+      private def graphics: () -> _Graphics
+
+      private def file: (Rostrum::Font font) -> Object
+
+      private def path: (String family) -> String
+
+      private def data: (String path) -> Object
+
+      @lota: _Lota
+
+      @files: Hash[String, String]
+
+      @faces: Hash[Rostrum::Font, Face]
+    end
+
+    # A Rostrum::Font in a Lota font: its widths, its lines, and its letters.
+    class Face
+      # +font+ in +typeface+.
+      def initialize: (Typeface typeface, Rostrum::Font font) -> void
+
+      # The Lota font.
+      attr_reader lota: _Font
+
+      # How wide +text+ is, the spacing after each letter included.
+      def width: (String text) -> Float
+
+      # The font's ascent, descent, and cap height, measured on first use.
+      def metrics: () -> Rostrum::Metrics
+
+      # How far the top of a line is above its middle: half its ascent and
+      # descent together.
+      def rise: () -> Float
+
+      # Prints +text+ from +point+, its left and its top; letter by letter
+      # with spacing, or whole, keeping the font's kerning, without.
+      def write: (_Graphics graphics, String text, [Float, Float] point) -> void
+
+      private def capital_height: () -> Float
+
+      private def capital: () -> _GlyphData
+
+      private def letters: (String text, Float left) -> Array[[String, Float]]
+
+      private def spaced: (String text, Float left) -> Array[[String, Float]]
+
+      @typeface: Typeface
+
+      @font: Rostrum::Font
+
+      @metrics: Rostrum::Metrics?
+
+      @lota: _Font
+
+      @spacing: Float
+    end
+
+    # Words centered on their point, filled, and outlined by drawing them
+    # round a ring as wide as the line, since LÖVE can't stroke letters.
+    class Words
+      # Sixteen directions round a circle.
+      RING: Array[[Float, Float]]
+
+      # The offsets of +look+'s ring, its line's width across.
+      def self.ring: (Rostrum::Look look) -> Array[[Float, Float]]
+
+      # +words+ in +face+, drawn with +pen+.
+      def initialize: (Pen pen, Face face, Rostrum::Words words) -> void
+
+      # Draws the words in +look+.
+      def write: (Rostrum::Look look) -> void
+
+      private def outline: (Rostrum::Look look) -> void
+
+      private def fill: (Rostrum::Look look) -> void
+
+      private def letters: (Float right, Float down) -> void
+
+      private def point: (Float right, Float down) -> [Float, Float]
+
+      private def left: () -> Float
+
+      private def top: () -> Float
+
+      @pen: Pen
+
+      @face: Face
+
+      @words: Rostrum::Words
+    end
+
+    # A look's fill and line, painted on a polygon.
+    class Brush
+      # A brush in +look+.
+      def initialize: (Pen pen, Rostrum::Look look) -> void
+
+      # Fills and outlines the polygon of +points+.
+      def paint: (Array[Float] points) -> void
+
+      private def fill: (Array[Float] points) -> void
+
+      private def stroke: (Array[Float] points) -> void
+
+      @pen: Pen
+
+      @look: Rostrum::Look
+    end
+
+    # A Rostrum painter that fills a window's shapes into the stencil.
+    class Mask
+      # A mask drawn with +pen+.
+      def initialize: (Pen pen) -> void
+
+      # Fills +rect+.
+      def rect: (Rostrum::Rect rect) -> void
+
+      # Fills +path+'s polygons.
+      def path: (Rostrum::Path path) -> void
+
+      # Leaves words out of the window.
+      def words: (Rostrum::Words words) -> nil
+
+      # Fills +image+'s rectangle.
+      def image: (Rostrum::Image image) -> void
+
+      # Fills the picture under its matrix.
+      def placed: (Rostrum::Placed placed) -> void
+
+      # Fills the picture; a window's look doesn't matter.
+      def styled: (Rostrum::Styled styled) -> void
+
+      # Fills each picture.
+      def group: (Rostrum::Group group) -> void
+
+      @pen: Pen
+    end
+
+    # A look's opacity and effects: Rostrum::_Layer. A shadow is the layer
+    # drawn again first, in its color, moved, without a blur; a clip is the
+    # stencil.
+    class Layer
+      # The move of +shadow+.
+      def self.offset: (Rostrum::Shadow shadow) -> Rostrum::Matrix
+
+      # The color of +shadow+ at its opacity.
+      def self.shade: (Rostrum::Shadow shadow) -> Rostrum::Color
+
+      # The layer of +look+, drawn with +pen+.
+      def initialize: (Pen pen, Rostrum::Look look) -> void
+
+      # Draws the block's pictures as the layer.
+      def around: () { () -> void } -> void
+
+      # Draws +shadow+ under the layer.
+      def shadow: (Rostrum::Shadow shadow) -> void
+
+      # Clips the layer to +clip+'s window.
+      def clip: (Rostrum::Clip clip) -> void
+
+      private def passes: () { () -> void } -> void
+
+      private def prepare: () -> void
+
+      private def cast: (Rostrum::Shadow shadow) { () -> void } -> void
+
+      private def layer: () { () -> void } -> void
+
+      @pen: Pen
+
+      @look: Rostrum::Look
+
+      @shadows: Array[Rostrum::Shadow]
+    end
+
+    # The Rostrum painter that draws a picture with a pen, each part in the
+    # look it inherits.
+    class Painter
+      # A painter drawing with +pen+ and +studio+, in +look+
+      # (Rostrum::Look::AROUND unless given).
+      def initialize: (Pen pen, Studio studio, ?Rostrum::Look look) -> void
+
+      # Fills and outlines +rect+.
+      def rect: (Rostrum::Rect rect) -> void
+
+      # Fills and outlines +path+'s polygons.
+      def path: (Rostrum::Path path) -> void
+
+      # Writes +words+.
+      def words: (Rostrum::Words words) -> void
+
+      # Draws +image+.
+      def image: (Rostrum::Image image) -> void
+
+      # Draws the picture under its matrix.
+      def placed: (Rostrum::Placed placed) -> void
+
+      # Draws the picture in its look.
+      def styled: (Rostrum::Styled styled) -> void
+
+      # Draws the pictures in their look.
+      def group: (Rostrum::Group group) -> void
+
+      private def within: (Rostrum::Styled | Rostrum::Group arrangement) -> void
+
+      private def inside: (Rostrum::Look look) -> Painter
+
+      private def draw: (Array[Rostrum::picture] pictures, Painter painter) -> void
+
+      private def shape: (Array[Float] points) -> void
+
+      @pen: Pen
+
+      @studio: Studio
+
+      @look: Rostrum::Look
+    end
+  end
+end

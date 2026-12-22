@@ -1,0 +1,24 @@
+# frozen_string_literal: true
+
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+require_relative "../lib/gate/manifest"
+require_relative "../lib/gate/package"
+
+root = File.expand_path("../..", __dir__)
+rostrum = Gate::Package.new(root:, path: "gems/rostrum")
+
+# Galley's signatures, in the folder where Bundler installed Galley, or in the
+# one that GALLEY_SIG gives, as the tests do to check a copy they have changed.
+# Steep finds a signature folder only by its path relative to this file.
+galley = Pathname(ENV.fetch("GALLEY_SIG") { File.join(Gem.loaded_specs.fetch("galley").full_gem_path, "sig") }).realpath
+
+# The one target that loads the signatures of Rostrum and Galley
+# together, so that it checks the seam between them, which no gem's own target
+# can, since no gem lists Galley, and Galley is no gem of the repository.
+target :seams do
+  signature(".", *rostrum.dependencies.signatures.map { File.join("..", "..", it) }, galley.relative_path_from(Pathname(__dir__).realpath).to_s)
+  check "seams.rb"
+  library(*rostrum.dependencies.libraries, *Gate::Manifest.new(galley.join("manifest.yaml").to_s).libraries)
+end

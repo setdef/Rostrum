@@ -1,0 +1,16 @@
+// SPDX-FileCopyrightText: 2026 setdef
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// The settings of Rostrum's documentation site, which ci.yml's Docs site job
+// builds with RDoculous after each release. The job installs the pinned
+// release of RDoculous and reads these settings from trunk's tip, so use a
+// setting only once the pinned release has it.
+name "Rostrum"
+
+// AGENTS.md and CLAUDE.md are instructions for agents.
+exclude "AGENTS.md" "CLAUDE.md"
+
+// RDoculous builds pages of the Markdown files at the root and in docs/ alone,
+// unless a section covers others, so this section lists each gem's changelog,
+// by the gem's folder.
+section "Gems" path="gems/**"

@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# ShellCheck runs its optional checks as well as its default ones, on every
+# script it checks in this clone, whether the gate or an editor runs it.
+enable=all

@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Ruby's Kernel.
+module Kernel
+  # Ruby's spawn, which also takes a child's descriptors by number, as in
+  # <tt>3 => io</tt>, the redirects that RBS's core signature leaves out.
+  def self?.spawn: (*untyped args) -> Integer | ...
+end

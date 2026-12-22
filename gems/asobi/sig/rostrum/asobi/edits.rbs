@@ -1,0 +1,67 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: MIT-0
+
+module Asobi
+  # Edits to the scripts of asobi 0.4.0's player, which this gem's patches
+  # make so that the player draws images, weights, and spacing.
+  module Edits
+    # The edits to each script, by its file's name: each passage to replace,
+    # and what replaces it.
+    LIST: Hash[String, Hash[String, String]]
+
+    # Adds +edits+ to the script in +file+.
+    def self.add: (String file, Hash[String, String] edits) -> Hash[String, String]
+
+    # +js+, the script at +path+, with its edits made.
+    def self.apply: (String path, String js) -> String
+
+    # A script of the player, as it is being edited.
+    class Script < Data
+      # The script +name+, of +text+.
+      def self.new: (String name, String text) -> instance
+
+      # Its file's name.
+      attr_reader name: String
+
+      # Its text, as edited so far.
+      attr_reader text: String
+
+      # The script with every edit for its file made.
+      def edited: () -> String
+
+      # The script with +old+, which it holds once, replaced by +new+;
+      # raises Moved when it holds +old+ any other number of times.
+      def edit: (String old, String new) -> Script
+
+      # Whether it holds +old+ exactly once.
+      def once?: (String old) -> bool
+
+      # The script with +old+ replaced by +new+.
+      def replaced: (String old, String new) -> Script
+    end
+
+    # A passage to edit that isn't where asobi 0.4.0 has it, as in another
+    # version of asobi.
+    class Moved < RuntimeError
+      # The error for the passage +old+ of the script +name+.
+      def initialize: (String name, String old) -> void
+    end
+
+    # The player's scripts, edited, wherever asobi inlines them.
+    module Player : _Inlining
+      # The script at +path+, edited.
+      def inline_js: (String path) -> String
+    end
+
+    # The live view, serving the edited player.
+    module Serve : Live::Server
+      private def web_file: (untyped socket, String address) -> void
+    end
+  end
+
+  # What inlines a player's script.
+  interface _Inlining
+    # The script at +path+.
+    def inline_js: (String path) -> String
+  end
+end

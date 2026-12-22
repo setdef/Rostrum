@@ -1,0 +1,356 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Rostrum
+  # The command for a film: shows it in asobi's live view while its code is
+  # edited, or writes its score, its page, and its video, shot by a camera
+  # chosen by name. A film's executable makes a projector and runs it with
+  # its arguments.
+  class Projector
+    # What a projector shoots a film with: a camera that measures type, so
+    # that the film can place its words by the camera's measurements.
+    type camera = Rostrum::_Camera & Rostrum::_Ruler
+
+    # What writes a film's score when it is called, such as a lambda. A
+    # projector calls it only when it writes the WAVE file, since a score
+    # can take seconds to render.
+    interface _Composer
+      # The film's score.
+      def call: () -> Rostrum::_Score
+    end
+
+    # Anything that makes a camera when it is called, such as a lambda that
+    # loads a camera's library and makes the camera.
+    interface _Loader
+      # Makes the camera.
+      def call: () -> camera
+    end
+
+    # The projector of the film named +name+, which names each file it
+    # writes, with +score+, rendered only when the projector writes the
+    # score's WAVE file. The block takes the camera that will draw the film,
+    # and answers the film, so the film measures its type with that camera.
+    # +cameras+ adds a camera by each of its names, made only when that
+    # camera is chosen. Raises ArgumentError for a name the projector
+    # already has, +asobi+ or +core_graphics+.
+    def initialize: (name: String, score: _Composer, ?cameras: Hash[String, _Loader]) { (camera camera) -> Rostrum::Film } -> void
+
+    # Runs the command with +arguments+, such as +ARGV+, and prints the path
+    # of each file it writes. Without --render, it shows the film in asobi's
+    # live view, measured with rostrum-asobi's camera, with its score from the
+    # WAVE file in the output folder, which it writes only when it's missing.
+    # With --render, it writes the score's WAVE file and the video shot by
+    # the camera that --camera names (+asobi+ unless given), and with the
+    # +asobi+ camera, the page. -h or --help prints the help and exits 0.
+    # Exits 1 with a message on standard error for a flag, a camera, or an
+    # argument it doesn't know, for --camera without --render, for a camera
+    # whose library won't load, and when it can't find Chrome for the
+    # +asobi+ camera.
+    def run: (Array[String] arguments) -> void
+
+    # Writes the score's WAVE file and the video NAME-AS.mp4, shot by
+    # +camera+, to the folder +output+ (+out+ unless given), and prints their
+    # paths, for a program, such as a Lota game, that has its own camera.
+    def render: (camera camera, as: String, ?output: String) -> void
+
+    # Prints the help, and exits 0.
+    private def help: () -> bot
+
+    # Carries out the order that +arguments+ give.
+    private def carry_out: (Array[String] arguments) -> void
+
+    # Prints +message+ on standard error, and exits 1.
+    private def refuse: (String message) -> bot
+
+    @feature: Feature
+
+    @cameras: Cameras
+
+    # A film's name, its score, and the block that makes it.
+    class Feature < Data
+      # The feature of the film named +name+, with +score+, made by +film+.
+      def self.new: (name: String, score: _Composer, film: ^(camera camera) -> Rostrum::Film) -> instance
+
+      # The film's name.
+      attr_reader name: String
+
+      # The film's score.
+      attr_reader score: _Composer
+
+      # What makes the film, measured with a camera.
+      attr_reader film: ^(camera camera) -> Rostrum::Film
+
+      # The film, measured with +camera+.
+      def shot_by: (camera camera) -> Rostrum::Film
+
+      # The film, measured with +camera+, with its score rendered.
+      def scored: (camera camera) -> Rostrum::Film
+
+      # The score, rendered.
+      def wave: () -> Rostrum::_Score
+
+      # A booth that writes the film's files to +folder+, with +lineup+ to
+      # choose a camera from.
+      def booth: (String folder, Lineup lineup) -> Booth
+    end
+
+    # What the command can't do, with the message it prints before it exits 1.
+    class Refusal < StandardError
+    end
+
+    # The command's flags, and its help.
+    class Flags
+      # The flags that ask for the help.
+      HELP: Array[String]
+
+      # The first line of the help, with a place for the command's name.
+      USAGE: String
+
+      # What the command does without flags, before the flags in the help.
+      SUMMARY: String
+
+      # The --render flag, as OptionParser takes it.
+      RENDER: Array[String]
+
+      # The flags after --camera, as OptionParser takes them.
+      OTHERS: Array[Array[String]]
+
+      # Whether +arguments+ ask for the help, whatever else they hold.
+      def self.help?: (Array[String] arguments) -> bool
+
+      # The flags of a command with +cameras+, by name.
+      def initialize: (Array[String] cameras) -> void
+
+      # The help, which names the command as its executable's file is named.
+      def help: () -> String
+
+      # Reads +arguments+ into +options+, by each flag's long name. Raises
+      # Refusal, with the help, for a flag or an argument it doesn't know.
+      def read: (Array[String] arguments, Hash[Symbol, untyped] options) -> void
+
+      private def none_left: (Array[String] rest) -> bool
+
+      private def refusal: (String message) -> Refusal
+
+      private def parser: () -> OptionParser
+
+      private def usage: () -> String
+
+      private def flags: () -> Array[Array[String]]
+
+      @cameras: Array[String]
+    end
+
+    # The command's arguments, read.
+    class Order < Data
+      # The message for --camera without --render.
+      ALONE: String
+
+      # The order that +arguments+ give, with +cameras+, by name, to choose
+      # from. Raises Refusal for a flag, an argument, or a camera it doesn't
+      # know, and for --camera without --render.
+      def self.parse: (Array[String] arguments, Array[String] cameras) -> Order
+
+      # The order of the options that Flags#read read.
+      def self.of: (Hash[Symbol, untyped] options) -> Order
+
+      # An order to write the film's files with +render+, or else to show
+      # it, with the camera named +camera+, if given, to the folder
+      # +folder+, with the Chrome at +chrome+, if given.
+      def self.new: (render: bool, camera: String?, folder: String, chrome: String?) -> instance
+
+      # Whether to write the film's files, rather than show it.
+      attr_reader render: bool
+
+      # The name of the camera --camera gave, or nil.
+      attr_reader camera: String?
+
+      # The folder for the files.
+      attr_reader folder: String
+
+      # The path of Chrome that --chrome gave, or nil.
+      attr_reader chrome: String?
+
+      # Raises Refusal for a camera without rendering, and for a camera not
+      # among +cameras+, by name.
+      def check: (Array[String] cameras) -> void
+
+      # The name of the camera that shoots the video: +asobi+ unless given.
+      def shooter: () -> String
+
+      # Writes or shows +feature+'s film, with a camera from +catalog+.
+      def carry_out: (Feature feature, Cameras catalog) -> void
+
+      private def alone_without_render: () -> nil
+
+      private def known_among: (Array[String] cameras) -> bool
+    end
+
+    # Where the asobi camera finds Google Chrome.
+    module Chrome
+      # Google Chrome's standard place on macOS.
+      STANDARD: String
+
+      # The command that runs Chrome: +given+, if given, or else Chrome in
+      # +standard+ on macOS, which +platform+ (RUBY_PLATFORM unless given)
+      # names. Raises Refusal, which asks for --chrome, on any other system
+      # and when that file is missing.
+      def self.command: (String? given, ?platform: String, ?standard: String) -> Array[String]
+    end
+
+    # The cameras a projector can choose from by name.
+    class Cameras
+      # The names of the cameras every projector has.
+      BUILT_IN: Array[String]
+
+      # rostrum-core_graphics' camera, with Step, each loaded now. Raises
+      # LoadError when either won't load.
+      def self.core_graphics: () -> camera
+
+      # The cameras, with +added+, those a film's code adds by name. Raises
+      # ArgumentError for a name in BUILT_IN.
+      def initialize: (Hash[String, _Loader] added) -> void
+
+      # Each camera's name.
+      def names: () -> Array[String]
+
+      # What makes each camera, by its name, the asobi camera running the
+      # Chrome at +chrome+, if given.
+      def lineup: (String? chrome) -> Lineup
+
+      @added: Hash[String, _Loader]
+    end
+
+    # What makes each camera, by its name.
+    class Lineup < Data
+      # The lineup of +loaders+.
+      def self.new: (Hash[String, _Loader] loaders) -> instance
+
+      # What makes each camera, by its name.
+      attr_reader loaders: Hash[String, _Loader]
+
+      # The camera named +name+, made now. Raises Refusal, with the reason,
+      # when its library won't load.
+      def camera: (String name) -> camera
+    end
+
+    # A film's files in one folder, each named for the film: its score, its
+    # page, and its videos.
+    class Output < Data
+      # The files of the film named +name+ in +folder+, whose videos ffmpeg
+      # writes, run as +ffmpeg+ (<tt>["ffmpeg"]</tt> unless given).
+      def self.new: (folder: String, name: String, ?ffmpeg: Array[String]) -> instance
+
+      def initialize: (folder: String, name: String, ?ffmpeg: Array[String]) -> void
+
+      # The folder.
+      attr_reader folder: String
+
+      # The film's name.
+      attr_reader name: String
+
+      # The command that runs ffmpeg.
+      attr_reader ffmpeg: Array[String]
+
+      # The path of the score's WAVE file, NAME.wav.
+      def wave: () -> String
+
+      # The path of the page, NAME.html.
+      def page: () -> String
+
+      # The path of the video shot by the camera named +camera+,
+      # NAME-CAMERA.mp4, or NAME.mp4 without one.
+      def video: (?String? camera) -> String
+
+      # Writes +feature+'s score to #wave, and prints its path, unless the
+      # file is there.
+      def write_once: (Feature feature) -> untyped
+
+      # Writes +score+ to #wave, and prints its path.
+      def write: (Rostrum::_Score score) -> Array[String]
+
+      # Writes +film+'s score to #wave and the video +video+, shot by
+      # +camera+, and prints their paths. Answers +film+.
+      def record: (Rostrum::Film film, camera camera, String video) -> Rostrum::Film
+
+      # Writes the page of +screening+, and prints its path.
+      def save: (Rostrum::Asobi::Screening screening) -> Array[String]
+
+      private def film_print: (String video) -> Rostrum::Print
+
+      # Makes the folder, yields the last of +paths+ to write it, and prints
+      # each of +paths+.
+      private def written: (*String paths) { (String path) -> void } -> Array[String]
+
+      private def file: (String base) -> String
+    end
+
+    # A camera that shows how far its video has got, on one line of standard
+    # error that it writes over as it shoots each frame.
+    class Meter
+      # +camera+, shown shooting +film+ into the video at +path+, or
+      # +camera+ itself when standard error isn't a terminal.
+      def self.around: (camera camera, Rostrum::Film film, String path) -> Rostrum::_Camera
+
+      # +camera+, shown shooting +frames+ frames under +label+.
+      def initialize: (camera camera, Integer frames, String label) -> void
+
+      # Has the camera shoot +pictures+ on +stage+, yields each frame, and
+      # shows how many it has shot.
+      def shoot: (Rostrum::Stage stage, Enumerable[Rostrum::picture] pictures) { (Rostrum::Frame frame) -> void } -> void
+
+      @camera: camera
+
+      @frames: Integer
+
+      @label: String
+    end
+
+    # What a command does with a film's files: shows the film, or writes its
+    # files.
+    class Booth < Data
+      # A booth for +feature+'s files in +output+, with +lineup+ to choose a
+      # camera from.
+      def self.new: (feature: Feature, output: Output, lineup: Lineup) -> instance
+
+      # The film's name, score, and block.
+      attr_reader feature: Feature
+
+      # The film's files.
+      attr_reader output: Output
+
+      # The cameras, by name.
+      attr_reader lineup: Lineup
+
+      # Carries out +order+: writes the film's files, or shows it.
+      def run: (Order order) -> void
+
+      # Shows the film in asobi's live view, measured with the asobi camera,
+      # with the score's WAVE file, written first only when it's missing.
+      def show: () -> untyped
+
+      # Writes the score's WAVE file and the video of the camera named
+      # +name+, and the page, for the asobi camera.
+      def shoot: (String name) -> void
+
+      # Writes the score's WAVE file, and NAME-AS.mp4, shot by +camera+.
+      def render: (camera camera, as: String) -> Rostrum::Film
+
+      # Writes the score's WAVE file, NAME.mp4, shot by the asobi camera, and
+      # NAME.html, the page that shows the film with its score.
+      def print_with_page: () -> void
+
+      # A screening of +film+ with the score's WAVE file.
+      def screening: (Rostrum::Film film) -> Rostrum::Asobi::Screening
+
+      # Writes the score's WAVE file and +video+, shot by +camera+.
+      private def take: (camera camera, ?String video) -> Rostrum::Film
+
+      # The film, measured with the asobi camera.
+      private def preview: () -> Rostrum::Film
+
+      # The asobi camera.
+      private def asobi: () -> camera
+    end
+  end
+end

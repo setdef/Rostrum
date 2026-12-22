@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# The baseline is a copy of RDoculous's .rubocop_baseline.yml
+# (https://github.com/setdef/RDoculous), so RuboCop reads every rule from this
+# repository: the gate runs without the network, and a rule changes only with a commit
+# here, as each tool that mise.toml pins does.
+inherit_from:
+  - .rubocop_baseline.yml
+
+AllCops:
+  TargetRubyVersion: "4.1"
+  # RuboCop's tip about extensions is no finding of the gate's, and a gem it
+  # suggests would be another dependency.
+  SuggestExtensions: false
+
+Style/EndlessMethod:
+  Enabled: true
+  EnforcedStyle: require_always
+
+# The files in this repository are LF on every system, and .gitattributes
+# keeps them so in a clone on Windows. The baseline's native style makes
+# RuboCop expect CRLF there.
+Layout/EndOfLine:
+  EnforcedStyle: lf

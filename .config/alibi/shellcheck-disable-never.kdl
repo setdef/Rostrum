@@ -1,0 +1,20 @@
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    ShellCheck runs every check it has on the shell scripts in bin/, its
+    optional ones included (enable=all in .shellcheckrc). It skips the checks
+    that the disable= of a # shellcheck directive lists, for the command after
+    the directive, or for the whole script when the directive comes before the
+    first command, and skips those that a disable= line of .shellcheckrc lists
+    in every script. The project bans both, so that a check ShellCheck doesn't
+    make has a reason on the record.
+
+    The pattern matches a directive comment that holds disable=, after any other
+    keys, and disable= at the start of a line. The glob covers the files in bin/,
+    any .sh file, and .shellcheckrc.
+    """#
+files "{bin/*,**/*.sh,.shellcheckrc}"
+pattern #"#[ \t]*shellcheck[ \t][^\n]*\bdisable=|^[ \t]*disable="#
+
+seal "sha256:d67e7171bb32c4ebf3ea2264ea7d587b23821efa03af0c92ec4194f84fc8641b"

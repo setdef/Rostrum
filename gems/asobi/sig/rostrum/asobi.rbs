@@ -1,0 +1,277 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Rostrum
+  # asobi and Rostrum together: asobi's pictures read as Rostrum's,
+  # and Rostrum's written as asobi's, so that a picture drawn with asobi's
+  # words draws the same either way. Each kind of value has a translation
+  # that reads asobi's form into Rostrum's and writes it back.
+  module Asobi
+    # The painter asobi hands a picture to, which reads it into a Rostrum
+    # picture.
+    module Reader
+      # +art+, an asobi picture, as a Rostrum picture. Raises Unsupported for
+      # a part Rostrum can't hold.
+      def self?.picture: (untyped art) -> Rostrum::picture
+
+      # A rectangle, from its left side, its top, its width, and its height.
+      def self?.rect: (*Float box) -> Rostrum::Rect
+
+      # A path.
+      def self?.path: (Array[untyped] commands, :nonzero | :evenodd fill_rule) -> Rostrum::Path
+
+      # Words, from the string, size, font, origin, and point asobi gives.
+      def self?.text: (*untyped painted) -> Rostrum::Words
+
+      # An image.
+      def self?.image: (::Asobi::Image node) -> Rostrum::Image
+
+      # Nothing: an empty group.
+      def self?.nothing: () -> Rostrum::Group
+
+      # +part+ under +affine+.
+      def self?.transformed: (::Asobi::Affine affine, untyped part) -> Rostrum::Placed
+
+      # +part+ in +style+.
+      def self?.styled: (Hash[Symbol, untyped] style, untyped part) -> Rostrum::Styled
+
+      # +parts+ in +style+.
+      def self?.group: (Hash[Symbol, untyped] style, Array[untyped] parts) -> Rostrum::Group
+
+      # Refuses a circle.
+      def self?.circle: (*untyped) -> bot
+
+      # Refuses an ellipse.
+      def self?.ellipse: (*untyped) -> bot
+
+      # Refuses a part that reacts.
+      def self?.reacting: (*untyped) -> bot
+    end
+
+    # The painter Rostrum hands a picture to, which writes it as asobi art,
+    # as asobi's words would make it.
+    module Writer
+      # +picture+ as asobi art.
+      def self?.art: (Rostrum::picture picture) -> untyped
+
+      # A rectangle, moved from the origin to where its middle is.
+      def self?.rect: (Rostrum::Rect rect) -> untyped
+
+      # A path.
+      def self?.path: (Rostrum::Path path) -> untyped
+
+      # Words, moved to their middle.
+      def self?.words: (Rostrum::Words words) -> untyped
+
+      # An image, moved to its middle.
+      def self?.image: (Rostrum::Image image) -> untyped
+
+      # A placed picture.
+      def self?.placed: (Rostrum::Placed placed) -> untyped
+
+      # A styled picture, its look put on as asobi's words put one (Looks.around).
+      def self?.styled: (Rostrum::Styled styled) -> untyped
+
+      # A group.
+      def self?.group: (Rostrum::Group group) -> untyped
+
+      # Each of +pictures+ as asobi art.
+      def self?.arts: (Array[Rostrum::picture] pictures) -> Array[untyped]
+
+      # +art+ moved to +point+, [right, down], or +art+ itself for no move.
+      def self?.at: ([Float, Float] point, untyped art) -> untyped
+    end
+
+    # Something asobi drew that Rostrum's pictures can't hold, such as a
+    # circle or a gradient.
+    class Unsupported < ArgumentError
+      # The error for +what+.
+      def initialize: (String what) -> void
+    end
+
+    # Colors: CSS as asobi gives it, and Rostrum's.
+    module Paints
+      # No paint at all.
+      NONE: :none
+
+      # +css+ as a paint, or +nil+ for +nil+; raises Unsupported for a
+      # gradient.
+      def self?.read: (untyped css) -> Rostrum::paint?
+
+      # The paint of a CSS color.
+      def self?.color: (String css) -> Rostrum::paint
+
+      # The color of a shadow's CSS; raises Unsupported for none.
+      def self?.shade: (String css) -> Rostrum::Color
+
+      # +paint+ as CSS asobi reads alike, or +nil+ for +nil+.
+      def self?.write: (Rostrum::paint? paint) -> String?
+
+      # +paint+ as CSS.
+      def self?.css: (Rostrum::paint paint) -> String
+    end
+
+    # Numbers, which are the same in both.
+    module Numbers
+      # +number+.
+      def self?.read: (Float? number) -> Float?
+
+      # +number+.
+      def self?.write: (Float? number) -> Float?
+    end
+
+    # Rectangles.
+    module Rects
+      # The rectangle of a box asobi gives: left, top, width, and height.
+      def self?.read: (*Float box) -> Rostrum::Rect
+
+      # +rect+'s shape, centered on the origin.
+      def self?.write: (Rostrum::Rect rect) -> untyped
+    end
+
+    # Paths.
+    module Paths
+      # The path of +commands+, filled by +fill_rule+.
+      def self?.read: (Array[untyped] commands, :nonzero | :evenodd fill_rule) -> Rostrum::Path
+
+      # +path+ as asobi's.
+      def self?.write: (Rostrum::Path path) -> untyped
+    end
+
+    # Images.
+    module Images
+      # How asobi carries a PNG.
+      DATA: String
+
+      # +node+, an image of the patch's, as Rostrum's.
+      def self?.read: (::Asobi::Image node) -> Rostrum::Image
+
+      # +image+'s picture, centered on the origin.
+      def self?.write: (Rostrum::Image image) -> ::Asobi::Image
+
+      # The PNG in a data URI.
+      def self?.png: (String uri) -> String
+
+      # The data URI of a PNG.
+      def self?.uri: (String png) -> String
+    end
+
+    # Words.
+    module Texts
+      # Words asobi hands a painter, as Rostrum's; raises Unsupported for
+      # words lined up by an edge.
+      def self?.read: (::Asobi::FontTags::Words words) -> Rostrum::Words
+
+      # Centered words, as Rostrum's.
+      def self?.centered: (::Asobi::FontTags::Words words) -> Rostrum::Words
+
+      # The font of words asobi hands a painter.
+      def self?.font: (::Asobi::FontTags::Words words) -> Rostrum::Font
+
+      # +words+' letters, centered on the origin.
+      def self?.write: (Rostrum::Words words) -> ::Asobi::Text
+    end
+
+    # Matrices.
+    module Matrices
+      # +affine+ as Rostrum's.
+      def self?.read: (::Asobi::Affine affine) -> Rostrum::Matrix
+
+      # +matrix+ as asobi's.
+      def self?.write: (Rostrum::Matrix matrix) -> ::Asobi::Affine
+    end
+
+    # A text's list of font names, which carries a weight and a spacing as
+    # the patch's tags (::Asobi::FontTags).
+    class FontNames < Data
+      # The weight and spacing a font has unless it says otherwise.
+      DEFAULTS: Hash[Symbol, Numeric]
+
+      # The names of +font+.
+      def self.of: (Rostrum::Font font) -> FontNames
+
+      # The text word's options for +font+.
+      def self.options: (Rostrum::Font font) -> Hash[Symbol, untyped]
+
+      # The names +names+.
+      def self.new: (String names) -> instance
+
+      # The list, as asobi takes it.
+      attr_reader names: String
+
+      # The list.
+      def to_s: () -> String
+
+      # The font at +size+.
+      def font: (Float size) -> Rostrum::Font
+
+      # The names without the tags.
+      def family: () -> String
+
+      # The weight its tag gives, or 400.
+      def weight: () -> Integer
+
+      # The spacing its tag gives, or 0.
+      def spacing: () -> Float
+
+      private def tags: () -> Hash[String, String]
+    end
+
+    # Effects.
+    module Effects
+      # The method that reads each kind of effect.
+      KINDS: Hash[String, Symbol]
+
+      # The effects of a style's +entries+, as Rostrum's; raises Unsupported
+      # for an effect Rostrum can't hold.
+      def self?.read: (Array[Hash[Symbol, untyped]]? entries) -> Array[Rostrum::effect]
+
+      # One effect.
+      def self?.effect: (Hash[Symbol, untyped] entry) -> Rostrum::effect
+
+      # A shadow.
+      def self?.shadow: (Hash[Symbol, untyped] entry) -> Rostrum::Shadow
+
+      # A clip.
+      def self?.clip: (Hash[Symbol, untyped] entry) -> Rostrum::Clip
+
+      # +effects+ as asobi's style has them, by kind, or +nil+ for none.
+      def self?.write: (Array[Rostrum::effect] effects) -> Hash[Symbol, untyped]?
+
+      # One effect, by its kind.
+      def self?.entry: (Rostrum::effect effect) -> [Symbol, untyped]
+
+      # +shadow+ as asobi's.
+      def self?.shadow_style: (Rostrum::Shadow shadow) -> Hash[Symbol, untyped]
+    end
+
+    # Looks: asobi's styles, and Rostrum's looks.
+    module Looks
+      # How each field of a look is translated.
+      FIELDS: Hash[Symbol, untyped]
+
+      # +style+ as a look; raises Unsupported for a part Rostrum can't hold.
+      def self?.read: (Hash[Symbol, untyped] style) -> Rostrum::Look
+
+      # Raises Unsupported unless +keys+ is empty.
+      def self?.known!: (Array[Symbol] keys) -> bool
+
+      # The keys of +style+ that a look can't hold.
+      def self?.unknown: (Hash[Symbol, untyped] style) -> Array[Symbol]
+
+      # +look+ as asobi's style.
+      def self?.write: (Rostrum::Look look) -> Hash[Symbol, untyped]
+
+      # Each field through its translation, +way+ (<tt>:read</tt> or
+      # <tt>:write</tt>), of the value the block gives for it.
+      def self?.translated: (Symbol way) { (Symbol name) -> untyped } -> Hash[Symbol, untyped]
+
+      # +art+ in +look+, as asobi's words put a look on.
+      def self?.around: (Rostrum::Look look, untyped art) -> untyped
+
+      # +art+ in +style+: a style with effects around it, any other inside
+      # its moves, as asobi's words put one.
+      def self?.dressed: (Hash[Symbol, untyped] style, untyped art) -> untyped
+    end
+  end
+end

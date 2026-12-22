@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Rostrum
+  # A typeface at a size: the font family's name, such as "Menlo", or
+  # "system-ui" for the operating system's interface font; the size of its em, in pixels; its
+  # weight, as CSS numbers weights, from 1 to 1000, where 400 is regular
+  # and 700 bold; and how many pixels of space go after every letter.
+  class Font < Data
+    # A font of +family+ at +size+, at +weight+ (400 unless given), with
+    # +spacing+ after every letter (none unless given).
+    def self.new: (family: String, size: Float, ?weight: Integer, ?spacing: Float) -> instance
+
+    def initialize: (family: String, size: Float, ?weight: Integer, ?spacing: Float) -> void
+
+    # The family's name.
+    attr_reader family: String
+
+    # The size of the em, in pixels.
+    attr_reader size: Float
+
+    # The weight, from 1 to 1000.
+    attr_reader weight: Integer
+
+    # The pixels of space after every letter.
+    attr_reader spacing: Float
+  end
+end

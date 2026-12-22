@@ -1,0 +1,22 @@
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    Each package's RDoc coverage check fails on a public class, module,
+    constant, or method that has no documentation, so that someone documents it.
+    RDoc leaves out of its output, and out of that count, code that has a :nodoc:
+    directive, the code after a :stopdoc: directive up to a :startdoc:, and the
+    code after an :enddoc: directive. The project bans the three, so that each
+    place left undocumented has a reason on the record.
+
+    The pattern matches each directive alone on a comment line, after any number
+    of # signs and spaces or tabs, or after a definition on the same line, in any
+    case, as RDoc 8.1.0 reads them, and at the start of a line, as inside a =begin
+    block. :startdoc:, which only turns documentation back on, is left alone.
+    The glob covers every Ruby file git tracks, Rake tasks included. RBS files
+    are left out: RDoc 8.1.0 reads none of these directives in an RBS comment.
+    """#
+files "{**/*.rb,**/*.rake,**/*.gemspec,**/Gemfile,Rakefile,Steepfile,**/exe/*}"
+pattern #"(?i)(?:#|^)[ \t]*:(?:nodoc|stopdoc|enddoc):"#
+
+seal "sha256:4138fc6fe3cb42c5141a53b69e558071418e378ce531af4d243f721811b05a99"

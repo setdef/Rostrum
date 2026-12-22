@@ -1,0 +1,42 @@
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    Reek reports each code smell so that someone fixes the code, and the gate
+    fails on any smell. Reek leaves a smell alone, or loosens a detector, for a
+    class, module, or method that has a :reek: comment above it; stops running a
+    detector everywhere its configuration covers when .reek.yml has enabled:
+    false for it; and skips the classes, modules, and methods that a detector's
+    exclude lists. The project bans each, so that a smell Reek doesn't report
+    has a reason on the record.
+
+    The pattern matches the :reek: marker with the first character of a
+    detector's name after it, as Reek 6.5.0 reads it, anywhere in a line;
+    enabled with a value that YAML reads as false (false, no, or off, in any
+    case), plain or in quotes, in a block or a flow mapping; and an exclude key
+    at the start of a line. The glob covers every Ruby file git tracks, in every
+    package, Rake tasks included, and .reek.yml in any folder.
+    """#
+files "{**/*.rb,**/*.rake,**/*.gemspec,**/Gemfile,Rakefile,Steepfile,**/exe/*,**/.reek.yml}"
+pattern #":reek:\w|^[ \t]*+(?!#)[^#\n]*?(?<![\w/.-])(?:enabled|"enabled"|'enabled')[ \t]*:[ \t]*+(?i:false|no|off)(?![^\s,}\]#])|^[ \t]*exclude[ \t]*:"#
+
+alibi ".reek.yml" {
+    id "615a2e3"
+    snippet #"""
+            enabled: false
+        """#
+    tried #"""
+        Turned IrresponsibleModule on (`enabled: true`). Reek reported 5 warnings, one for each class of tasks/lib/, such as "tasks/lib/gate/package.rb:9: IrresponsibleModule: Gate::Package has no descriptive comment", and no other warning. Reek takes a module's description only from a comment directly above its definition in a Ruby file. Writing those comments would put each doc comment in lib/, which CONTRIBUTING.md ("Writing code") forbids.
+        """#
+    evidence #"""
+        Change `enabled: false` to `enabled: true` under IrresponsibleModule in .reek.yml and run `bundle exec rake reek` at 5dfb6c8: 5 warnings, each an IrresponsibleModule.
+        """#
+    unfixable #"""
+        CONTRIBUTING.md ("Writing code") puts the doc comment of every public class and module in its signature in sig/, and forbids a comment directly above a definition in lib/. Reek 6.5.0 doesn't read signatures, so every class and module would have a smell that only a forbidden comment fixes.
+        """#
+    reason #"""
+        Each package's RDoc coverage check (rake docs:NAME) fails on a public class or module with no doc comment in sig/, so the description that IrresponsibleModule asks for is still required, in the place where the project keeps it.
+        """#
+}
+
+seal "sha256:7aca4bb6a62210a2278cb4a9ff5246b8b3770ff65ea71a64a2164081941689b9"

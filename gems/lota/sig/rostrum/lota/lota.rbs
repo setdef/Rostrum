@@ -1,0 +1,165 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Rostrum
+  module Lota
+    # Lota, as the camera calls it: its graphics, file system, and math.
+    interface _Lota
+      # Lota::Graphics, Lota::Filesystem, or Lota::Math.
+      def const_get: (:Graphics name) -> _Graphics
+                   # Lota::Filesystem.
+                   | (:Filesystem name) -> _Filesystem
+                   # Lota::Math.
+                   | (:Math name) -> _Math
+                   # Lota::Font.
+                   | (:Font name) -> _FontModule
+    end
+
+    # Lota::Graphics, as the camera calls it.
+    interface _Graphics
+      # Lota::Graphics::Canvas, Font, or Image.
+      def const_get: (:Canvas name) -> _CanvasClass
+                   # Lota::Graphics::Font.
+                   | (:Font name) -> _FontClass
+                   # Lota::Graphics::Image.
+                   | (:Image name) -> _ImageClass
+
+      # Saves the graphics state, all of it with <tt>:all</tt>.
+      def push: (?Symbol stack) -> void
+
+      # Restores the state last saved.
+      def pop: () -> void
+
+      # Draws on +canvas+, with a depth and stencil buffer.
+      def set_canvas: (Object canvas, depthstencil: bool) -> void
+
+      # Sets the color, red, green, blue, and alpha from 0 to 1.
+      def color=: (Array[Float] color) -> void
+
+      # Draws a polygon of +points+, <tt>:fill</tt> or <tt>:line</tt>.
+      def polygon: (Symbol mode, Array[Float] points) -> void
+
+      # Sets the width of lines.
+      def line_width=: (Float width) -> void
+
+      # Applies +transform+ to what follows.
+      def apply_transform: (_Transform transform) -> void
+
+      # Prints +text+ in +font+ with its top left at +left+, +top+.
+      def print: (String text, _Font font, Float left, Float top) -> void
+
+      # Draws +picture+ at a place: left, top, turn, and stretch across and
+      # down.
+      def draw: (_Picture picture, *Float place) -> void
+
+      # Sets the stencil mode, or turns the stencil off with +nil+.
+      def stencil_mode=: (Symbol? mode) -> void
+
+      # The pixels of +canvas+.
+      def readback_texture: (Object canvas) -> _ImageData
+    end
+
+    # Lota::Graphics::Canvas.
+    interface _CanvasClass
+      # A canvas +width+ by +height+ pixels, multisampled +msaa+ times.
+      def new: (Integer width, Integer height, msaa: Integer) -> Object
+    end
+
+    # Lota::Font, the module of fonts' rasterizers.
+    interface _FontModule
+      # Lota::Font::Rasterizer.
+      def const_get: (:Rasterizer name) -> _RasterizerClass
+    end
+
+    # Lota::Font::Rasterizer.
+    interface _RasterizerClass
+      # A rasterizer of +data+, a font file's FileData, at +size+ pixels and
+      # DPI scale +dpiscale+.
+      def new: (Object data, Float size, dpiscale: Float) -> _Rasterizer
+    end
+
+    # A Lota rasterizer, which makes the glyphs of a font.
+    interface _Rasterizer
+      # The glyph of the first character of +text+.
+      def glyph_data: (String text) -> _GlyphData
+    end
+
+    # A rasterized glyph.
+    interface _GlyphData
+      # How far its top left pixel is right of the pen and up from the
+      # baseline, in whole pixels at the rasterizer's DPI scale.
+      def bearing: () -> [Integer, Integer]
+    end
+
+    # Lota::Graphics::Font.
+    interface _FontClass
+      # A font of +data+, a font file's FileData, at +size+ pixels.
+      def new: (Object data, Float size) -> _Font
+    end
+
+    # A Lota font.
+    interface _Font
+      # How wide +text+ is, in pixels.
+      def width: (String text) -> Float
+
+      # How far its ascent line is above its baseline, in whole pixels.
+      def ascent: () -> Integer
+
+      # How far its descent line is below its baseline, as LÖVE gives it:
+      # negative, in whole pixels.
+      def descent: () -> Integer
+
+      # The DPI scale it was made at: the pixels of the screen to one pixel
+      # of drawing.
+      def dpi_scale: () -> Float
+    end
+
+    # Lota::Graphics::Image.
+    interface _ImageClass
+      # The image decoded from +data+, a PNG file's FileData.
+      def new: (Object data) -> _Picture
+    end
+
+    # A decoded image.
+    interface _Picture
+      # How many pixels wide it is.
+      def width: () -> Float
+
+      # How many pixels tall it is.
+      def height: () -> Float
+    end
+
+    # Pixels read back from a canvas.
+    interface _ImageData
+      # The pixels, RGBA, 8 bits a channel, row by row from the top.
+      def string: () -> String
+    end
+
+    # Lota::Filesystem.
+    interface _Filesystem
+      # A FileData of +bytes+, named +name+, first in an Array.
+      def new_file_data: (String bytes, String name) -> Array[Object]
+    end
+
+    # Lota::Math.
+    interface _Math
+      # Lota::Math::Transform.
+      def const_get: (:Transform name) -> _TransformClass
+
+      # Triangles that cover the polygon of +points+.
+      def triangulate: (Array[Float] points) -> Array[Array[Float]]
+    end
+
+    # Lota::Math::Transform.
+    interface _TransformClass
+      # An identity transform.
+      def new: () -> _Transform
+    end
+
+    # A Lota transform.
+    interface _Transform
+      # Sets its 4 by 4 matrix, row by row.
+      def matrix=: (Array[Float] rows) -> void
+    end
+  end
+end

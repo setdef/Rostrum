@@ -1,0 +1,6 @@
+// SPDX-FileCopyrightText: 2026 setdef
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// CrossLint's shared plugin that checks every relative link in the project's
+// Markdown, anchors included, at the release that mise.toml pins.
+plugin "https://github.com/setdef/CrossLint" ref="v0.4.5" path="plugins/markdown-links"

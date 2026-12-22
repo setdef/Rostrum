@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Rostrum
+  # What a film shows: its picture at any time, in seconds from the start.
+  interface _Scene
+    # The picture at +time+.
+    def at: (Float time) -> picture
+  end
+
+  # Something that draws pictures into frames, such as a browser, a game
+  # engine, or a graphics library, in a gem of its own.
+  #
+  # A camera shoots +pictures+ in order, each on a frame of +stage+, and
+  # yields each frame once it is shot, before it shoots the next, so a
+  # film's frames never have to be in memory at once. A camera may read
+  # all of the pictures before it yields the first frame, as one that
+  # draws a whole film in a browser does. Every frame is +stage+'s width
+  # by its height, filled with its background under the picture.
+  interface _Camera
+    # Shoots each of +pictures+ on +stage+, and yields each frame in turn.
+    def shoot: (Stage stage, Enumerable[picture] pictures) { (Frame frame) -> void } -> void
+  end
+
+  # Something that measures text, as the camera that draws it does, so a
+  # film can place words by the baseline they stand on. A camera that
+  # can't measure can still be a +_Camera+.
+  interface _Ruler
+    # The ascent, descent, and cap height of +font+, in pixels at its
+    # size and weight.
+    def metrics: (Font font) -> Metrics
+
+    # The width of +text+ in +font+, in pixels, its spacing included, as
+    # the camera measures the words it centers. A typeface whose
+    # characters are all as wide as each other has one character's width
+    # as <tt>width("0", font)</tt>.
+    def width: (String text, Font font) -> Float
+  end
+end

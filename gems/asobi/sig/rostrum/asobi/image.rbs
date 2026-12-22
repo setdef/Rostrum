@@ -1,0 +1,177 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: MIT-0
+
+module Asobi
+  # A PNG image as a picture, centered on the origin: the image word, for
+  # asobi 0.4.0, which has none.
+  class Image < Data
+    include Art
+
+    # The PNG header and the size it gives.
+    PNG: Regexp
+
+    # The folder of asobi's own code, whose callers aren't sketches.
+    LIBRARY: String
+
+    # How the image word is called, for its error messages.
+    EXAMPLE: String
+
+    # An ArgumentError with asobi's message +key+, filled in with +details+.
+    def self.error: (Symbol key, **untyped details) -> Exception
+
+    # +value+ as a length, checked as asobi checks a shape's, or +nil+.
+    def self.length: (untyped value, Symbol name) -> Float?
+
+    # An image of the PNG data URI +src+, +w+ by +h+.
+    def self.new: (String src, Float w, Float h) -> instance
+
+    # The PNG file, as a data URI.
+    attr_reader src: String
+
+    # How wide it is drawn.
+    attr_reader w: Float
+
+    # How tall it is drawn.
+    attr_reader h: Float
+
+    # The box it takes up under +matrix+.
+    def box: (Affine matrix) -> Box
+
+    # Where it lies around the origin: its left side, its top, its width,
+    # and its height.
+    def frame: () -> [Float, Float, Float, Float]
+
+    # The image, as it shows in irb: <tt>#<Asobi::Image 4 x 2></tt>.
+    def inspect: () -> String
+
+    # The image, as it shows in irb.
+    def to_s: () -> String
+
+    # The image word.
+    module Word
+      # A PNG file as a picture, centered on the origin:
+      #
+      #   image("photo.png")                          one unit for each pixel
+      #   image("photo.png", width: 200)              200 wide, in proportion
+      #   image("photo.png", width: 200, height: 50)  stretched to fit
+      #
+      # A relative name starts from the sketch's folder. A single color
+      # doesn't tint an image. A gradient over a group covers the images in
+      # it. Raises ArgumentError when the file is missing or isn't a PNG.
+      def self?.image: (untyped name, ?width: Numeric?, ?height: Numeric?) -> Image
+    end
+
+    # The size a PNG file gives, in pixels.
+    class Size < Data
+      # The size in the PNG +bytes+ of the file named +name+; raises
+      # ArgumentError when they aren't a PNG's.
+      def self.of: (String bytes, untyped name) -> Size
+
+      # A size +width+ by +height+ pixels.
+      def self.new: (Integer width, Integer height) -> instance
+
+      # How many pixels wide it is.
+      attr_reader width: Integer
+
+      # How many pixels tall it is.
+      attr_reader height: Integer
+
+      # The size to draw the image at, given +across+, the width asked for,
+      # and +along+, the height, either of which may be +nil+: one asked
+      # for alone keeps the proportions, and neither keeps the size.
+      def fit: (Float? across, Float? along) -> [Float, Float]
+
+      # The size times +factor+.
+      def scaled: (Float factor) -> [Float, Float]
+
+      # How much +across+ or else +along+ resizes the image; 1 for neither.
+      def scale: (Float? across, Float? along) -> Float
+    end
+
+    # The sketch that calls the image word.
+    module Sketch
+      # The first file in the call stack that is neither asobi's nor this
+      # patch's, or +nil+.
+      def self.file_asking: () -> String?
+
+      # The file of +location+.
+      def self.file: (Thread::Backtrace::Location location) -> String
+
+      # Whether +file+ is asobi's or this patch's.
+      def self.inside?: (String file) -> bool
+
+      # The sketch's folder, or the current folder for a sketch that isn't a
+      # file, as in irb.
+      def self.folder: () -> String
+
+      # +file+'s full path, when it is a file on disk, or +nil+.
+      def self.on_disk: (String? file) -> String?
+    end
+
+    # A PNG file that a sketch names.
+    class Source
+      # The file +name+, a String or a Pathname, names; raises ArgumentError
+      # for anything else, or an empty name.
+      def self.named: (untyped name) -> Source
+
+      # The path that +name+ gives, or an empty one.
+      def self.path_of: (untyped name) -> String
+
+      # The file +name+, from the sketch's folder; raises ArgumentError when
+      # it is missing or isn't a PNG.
+      def initialize: (String name) -> void
+
+      # The file as a picture, +width+ wide and +height+ tall, either of
+      # which may be +nil+ (Size#fit).
+      def image: (Float? width, Float? height) -> Image
+
+      private def path: () -> String
+
+      @name: String
+
+      @folder: String
+
+      @bytes: String
+
+      @size: Size
+    end
+
+    # Hands an image to a painter as asobi's Drawing.draw hands each kind of
+    # picture.
+    module Draw : _Drawing
+      # +node+ to +painter+: an image to its +image+, anything else as asobi
+      # does.
+      def draw: (untyped node, untyped painter) -> untyped
+    end
+
+    # Images in a Canvas reel.
+    module BuildCanvas : Canvas::Builder
+      # The node of the scene that draws +node+.
+      def image: (Image node) -> Array[untyped]
+
+      private def sized: (Array[Numeric] frame) { (Array[Numeric] frame) -> Array[untyped] } -> Array[untyped]
+
+      private def fade: (Array[untyped] node, Float alpha) -> Array[untyped]?
+    end
+  end
+
+  # How asobi hands a picture to a painter.
+  interface _Drawing
+    # Hands +node+ to +painter+.
+    def draw: (untyped node, untyped painter) -> untyped
+  end
+
+  module Drawing
+    module Recorder
+      # +node+ as plain data.
+      def self?.image: (Image node) -> Hash[String, untyped]
+    end
+  end
+
+  module SVG
+    module Writer
+      # +node+ as an SVG image element.
+      def self?.image: (Image node) -> String
+    end
+  end
+end

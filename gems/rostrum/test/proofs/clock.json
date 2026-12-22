@@ -1,0 +1,17 @@
+{
+  "film 1": {
+    "seconds": 60.0,
+    "frames": 3600,
+    "times": "80bdaa26baa75b3bdb9e80d55f7870df12952dd55f0d322a3aad70b58436d7d7"
+  },
+  "film 2": {
+    "seconds": 35.0,
+    "frames": 2100,
+    "times": "7c24adfba914daaebdb4a0ddd0c1a6273f04926548c9239285871103a30d64df"
+  },
+  "film 3": {
+    "seconds": 26.0,
+    "frames": 1560,
+    "times": "ddfd4ea41cf64599f488a1065511651a12dfc2302105a9e036603563a65bc739"
+  }
+}

@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# The libraries whose types the signatures name (Gate::Dependencies).
+dependencies:
+  - name: rostrum

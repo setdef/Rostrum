@@ -1,0 +1,59 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Rostrum
+  # A film's music and sound, as the bytes of a WAVE file, such as a
+  # Foley::Wave answers, from the gem foley.
+  interface _Score
+    # The bytes of the WAVE file.
+    def encoded: () -> String
+  end
+
+  # A film: how long it is, the stage its frames are shot on, its scene,
+  # which says what its picture is at any time, how many frames it has
+  # a second, and its score, if it has one.
+  #
+  # Frame +i+ shows the scene at <tt>i / fps</tt> seconds, rounded to
+  # the microsecond, so a scene is asked about a time as a person writes
+  # it: 0.016667, never 0.016666666666666666.
+  class Film < Data
+    # A film +seconds+ long, shot on +stage+, showing +scene+, at +fps+
+    # frames a second (60 unless given), to +score+ (none unless given).
+    def self.new: (seconds: Float, stage: Stage, scene: _Scene, ?fps: Integer, ?score: _Score?) -> instance
+
+    def initialize: (seconds: Float, stage: Stage, scene: _Scene, ?fps: Integer, ?score: _Score?) -> void
+
+    # How long it is.
+    attr_reader seconds: Float
+
+    # What its frames are shot on.
+    attr_reader stage: Stage
+
+    # What it shows.
+    attr_reader scene: _Scene
+
+    # How many frames it has a second.
+    attr_reader fps: Integer
+
+    # Its music and sound, or +nil+ for none.
+    attr_reader score: _Score?
+
+    # How many frames it has: its length times its frames a second,
+    # rounded.
+    def count: () -> Integer
+
+    # The time each frame shows, in order, as it is asked for.
+    def times: () -> Enumerator::Lazy[Float, void]
+
+    # The picture of each frame, in order, each made as it is asked for.
+    def pictures: () -> Enumerator::Lazy[picture, void]
+
+    # Has +camera+ shoot every frame on the stage, and yields each frame.
+    def shoot: (_Camera camera) { (Frame frame) -> void } -> void
+
+    # The frame +camera+ shoots of the scene at +time+.
+    def still: (_Camera camera, Float time) -> Frame
+
+    private def shoot_at: (_Camera camera, Float time) { (Frame frame) -> void } -> void
+  end
+end

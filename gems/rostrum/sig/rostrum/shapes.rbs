@@ -1,0 +1,143 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Rostrum
+  # A shape upright on the frame, by its top left corner and its size.
+  module Upright : _Upright
+    # The point at its middle, as [x, y].
+    def middle: () -> [Float, Float]
+
+    private def across: () -> Float
+
+    private def along: () -> Float
+  end
+
+  # What an upright shape has.
+  interface _Upright
+    # Where its left side is.
+    def x: () -> Float
+
+    # Where its top is.
+    def y: () -> Float
+
+    # How wide it is.
+    def width: () -> Float
+
+    # How tall it is.
+    def height: () -> Float
+  end
+
+  # A rectangle with its top left corner at #x, #y.
+  class Rect < Data
+    include Upright
+
+    # A rectangle +width+ wide and +height+ tall, its top left corner at +x+, +y+.
+    def self.new: (x: Float, y: Float, width: Float, height: Float) -> instance
+                | (Float x, Float y, Float width, Float height) -> instance
+
+    def initialize: (x: Float, y: Float, width: Float, height: Float) -> void
+
+    # Where its left side is.
+    attr_reader x: Float
+
+    # Where its top is.
+    attr_reader y: Float
+
+    # How wide it is.
+    attr_reader width: Float
+
+    # How tall it is.
+    attr_reader height: Float
+
+    # Hands it to +painter+'s +rect+.
+    def draw: (_Painter painter) -> void
+
+    # Its left side, its top, its width, and its height, in that order.
+    def to_a: () -> [Float, Float, Float, Float]
+
+  end
+
+  # One step of a path: <tt>[:move, x, y]</tt> starts a new outline at a
+  # point, <tt>[:line, x, y]</tt> draws a straight line to one,
+  # <tt>[:cubic, x1, y1, x2, y2, x, y]</tt> a cubic Bézier curve to x, y
+  # with two control points, and <tt>[:close]</tt> a line back to the
+  # outline's start.
+  type command = [:move, Float, Float] | [:line, Float, Float] | [:cubic, Float, Float, Float, Float, Float, Float] | [:close]
+
+  # Outlines made of lines and curves. Where outlines overlap, the fill
+  # rule says what is inside: <tt>:nonzero</tt> or <tt>:evenodd</tt>, as
+  # in SVG.
+  class Path < Data
+    # A path of +commands+, filled by +fill_rule+ (<tt>:nonzero</tt>
+    # unless given).
+    def self.new: (commands: Array[command], ?fill_rule: :nonzero | :evenodd) -> instance
+
+    def initialize: (commands: Array[command], ?fill_rule: :nonzero | :evenodd) -> void
+
+    # Its steps, in order.
+    attr_reader commands: Array[command]
+
+    # Which rule says what is inside.
+    attr_reader fill_rule: :nonzero | :evenodd
+
+    # Hands it to +painter+'s +path+.
+    def draw: (_Painter painter) -> void
+  end
+
+  # A line of text in a font, centered on #x, #y: across, the middle of
+  # the advance of its letters, the spacing after each included; along,
+  # halfway between the font's ascent line and its descent line, each
+  # rounded to whole pixels, as a browser rounds them.
+  class Words < Data
+    # +text+ in +font+, centered on +x+ and +y+.
+    def self.new: (text: String, font: Font, x: Float, y: Float) -> instance
+
+    def initialize: (text: String, font: Font, x: Float, y: Float) -> void
+
+    # The letters.
+    attr_reader text: String
+
+    # The font they are in.
+    attr_reader font: Font
+
+    # Where their middle is across.
+    attr_reader x: Float
+
+    # Where their middle is along.
+    attr_reader y: Float
+
+    # Hands them to +painter+'s +words+.
+    def draw: (_Painter painter) -> void
+  end
+
+  # A PNG image, stretched to fill the rectangle whose top left corner
+  # is at #x, #y. A look's fill and line don't tint it.
+  class Image < Data
+    include Upright
+
+    # The PNG image +png+, stretched over the rectangle +width+ wide and
+    # +height+ tall whose top left corner is at +x+, +y+.
+    def self.new: (png: String, x: Float, y: Float, width: Float, height: Float) -> instance
+
+    def initialize: (png: String, x: Float, y: Float, width: Float, height: Float) -> void
+
+    # The PNG file's bytes, a binary String.
+    attr_reader png: String
+
+    # Where its left side is.
+    attr_reader x: Float
+
+    # Where its top is.
+    attr_reader y: Float
+
+    # How wide it is drawn.
+    attr_reader width: Float
+
+    # How tall it is drawn.
+    attr_reader height: Float
+
+    # Hands it to +painter+'s +image+.
+    def draw: (_Painter painter) -> void
+
+  end
+end

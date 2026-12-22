@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Rostrum
+  # A color in sRGB: #red, #green, and #blue, each a whole number from 0
+  # to 255, and #alpha, how opaque it is, from 0 to 1.
+  class Color < Data
+    # Black, fully opaque.
+    BLACK: Color
+
+    # A color of +red+, +green+, and +blue+, at +alpha+, 1 unless given.
+    def self.new: (red: Integer, green: Integer, blue: Integer, ?alpha: Float) -> instance
+                | (Integer red, Integer green, Integer blue, ?Float alpha) -> instance
+
+    def initialize: (red: Integer, green: Integer, blue: Integer, ?alpha: Float) -> void
+
+    # How much red, from 0 to 255.
+    attr_reader red: Integer
+
+    # How much green, from 0 to 255.
+    attr_reader green: Integer
+
+    # How much blue, from 0 to 255.
+    attr_reader blue: Integer
+
+    # How opaque, from 0 (not at all) to 1.
+    attr_reader alpha: Float
+
+    # Its red, green, blue, and alpha, each from 0 to 1, as Core Graphics
+    # and LÖVE take a color.
+    def fractions: () -> [Float, Float, Float, Float]
+
+    # The color, +opacity+ times as opaque.
+    def faded: (Float opacity) -> Color
+  end
+end

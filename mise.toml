@@ -1,0 +1,78 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# The tools that the gate and the gems need, pinned exactly. Run each command
+# through mise, as `mise x -- bundle exec rake`, and mise first installs the
+# versions this file lists.
+
+# mise run installs the tools below before it runs a task, so bin/setup only
+# starts this one.
+[tasks.setup]
+description = "Install the gems that Gemfile.lock locks, and the pre-commit hook"
+run = ["bundle install", "pre-commit install"]
+
+[tools]
+# reuse and pre-commit run on Python.
+python = "3.15.3"
+
+# The pre-commit hook runs the gate before each commit (.pre-commit-config.yaml).
+pre-commit = "4.7.0"
+
+# mise installs the REUSE tool with uv, so a computer without pipx can install
+# it.
+uv = "0.13.17"
+
+# reuse checks that every file states its copyright and license (rake
+# reuse:lint). It detects the encoding of each file with libmagic, and with
+# charset-normalizer where libmagic is missing, as on Windows.
+"pipx:reuse" = { version = "6.3.0", extras = "charset-normalizer" }
+
+# rostrum-asobi's tests run asobi's player check (check.js) on node.
+node = "26.15.0"
+
+# ShellCheck lints the shell scripts under bin/ (rake shellcheck).
+shellcheck = "0.12.0"
+
+# Alibi fails the gate at each place where a check is switched off that has
+# no alibi in .config/alibi/ (rake alibi). This is the recipe of its README,
+# with each archive pinned by the SHA-256 that GitHub records for it. With
+# strip_components and bin_path, mise puts the alibi program on PATH and leaves
+# the Ruby inside the build off it. Alibi has no build for Windows on ARM64, so
+# there mise installs the x64 build, which Windows 11 runs under x64 emulation.
+[tools."github:setdef/Alibi"]
+version = "0.5.3"
+strip_components = 1
+bin_path = "."
+platforms.macos-arm64 = { asset_pattern = "alibi-arm64-darwin.tar.gz", checksum = "sha256:7754f56bac4ffc2b21e7e7f82257cb6fb9840375eca6e0d4ccb4063efd75a381" }
+platforms.linux-x64 = { asset_pattern = "alibi-x86_64-linux.tar.gz", checksum = "sha256:79b3521519c55885b643175c548659150bbe0878878fdc23b214297a42ba3378" }
+platforms.linux-arm64 = { asset_pattern = "alibi-aarch64-linux.tar.gz", checksum = "sha256:61870cb4d7f06873ad865bed1d3e28c956e5b834f97b75e41b8310e87f1d34d0" }
+platforms.windows-x64 = { asset_pattern = "alibi-x64-mingw-ucrt.zip", checksum = "sha256:c769b3abdcd3c5048cc0c6eff8904874070a03b42d81660ffefdeacba98f3958" }
+platforms.windows-arm64 = { asset_pattern = "alibi-x64-mingw-ucrt.zip", checksum = "sha256:c769b3abdcd3c5048cc0c6eff8904874070a03b42d81660ffefdeacba98f3958" }
+
+# CrossLint checks the rules that span files, such as every relative link in
+# the Markdown leading somewhere (rake crosslint, .config/crosslint/). Each
+# archive carries the Ruby that CrossLint runs on, which strip_components and
+# bin_path keep off PATH, and is pinned by the SHA-256 that the release's
+# SHA256SUMS lists. CrossLint has builds for these three platforms alone.
+[tools."github:setdef/CrossLint"]
+version = "0.4.5"
+strip_components = 1
+bin_path = "."
+platforms.macos-arm64 = { asset_pattern = "crosslint-0.4.5-macos-aarch64.tar.gz", checksum = "sha256:ae8c1a34891fff7d8f2eafef75715e65fecf0f9a51c4b2ad7f624ad6999d3d13" }
+platforms.linux-x64 = { asset_pattern = "crosslint-0.4.5-linux-x86_64.tar.gz", checksum = "sha256:1d0418f9ec20888f96d2471b5fc7df2b9bfd82d11d560feb9f3181bf3ee0aa5f" }
+platforms.windows-x64 = { asset_pattern = "crosslint-0.4.5-windows-x86_64.zip", checksum = "sha256:958323585e3e6d304f0ed0999a386fe729f08557bba6aff929b4fccf0a0b3c88" }
+
+# Ruby 4.1.0-preview2, Outfit's build of it, from the newest release of
+# outfit-rb/builds, by the URL and SHA-256 that the release's SHA256SUMS
+# lists. Move the pin with each release there. The version is the release's,
+# since mise installs each version of a tool into one folder that every
+# project on the computer shares, and each release builds Ruby anew. mise's
+# ruby tool installs another build, and on Windows only RubyInstaller's, which
+# has no preview. mise puts the archive's bin folder on PATH.
+[tools."http:outfit-ruby"]
+version = "0.3.5"
+platforms.macos-arm64 = { url = "https://github.com/outfit-rb/builds/releases/download/v0.3.5/ruby-4.1.0-preview2.macos.tar.gz", checksum = "sha256:3f12cbb50de80a2259fc95710033a98acd39102df557c8321d4b5191e576d481" }
+platforms.linux-x64 = { url = "https://github.com/outfit-rb/builds/releases/download/v0.3.5/ruby-4.1.0-preview2.x86_64_linux.tar.gz", checksum = "sha256:e9312a002b5c140ed1b01de804bb1537a9c0f0ec368ee95feed765058e920501" }
+platforms.linux-arm64 = { url = "https://github.com/outfit-rb/builds/releases/download/v0.3.5/ruby-4.1.0-preview2.arm64_linux.tar.gz", checksum = "sha256:79fecc8bc1c57b1412343f82b04f4d84db24d25ffb20757b39776ebb81f5915f" }
+platforms.windows-x64 = { url = "https://github.com/outfit-rb/builds/releases/download/v0.3.5/ruby-4.1.0-preview2.x86_64_windows.tar.gz", checksum = "sha256:1ebbee6898ab891c0bf58bbd7e04118a20c652fe0a1a38f3ab680bb317631ea6" }
+platforms.windows-arm64 = { url = "https://github.com/outfit-rb/builds/releases/download/v0.3.5/ruby-4.1.0-preview2.arm64_windows.tar.gz", checksum = "sha256:2e8f0bf3387d970752427c22e8c8ce2e545e74a45d902ffdf8b7e250e71148c8" }

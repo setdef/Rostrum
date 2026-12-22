@@ -1,0 +1,253 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# The parts of the asobi gem, 0.4.0, that rostrum-asobi uses: asobi ships no
+# signatures, so these say what this gem relies on.
+module Asobi
+  # A circle of asobi's.
+  class Circle < Data
+    include Art
+
+    # A circle of radius +r+.
+    def self.new: (r: Float) -> instance
+  end
+
+  # asobi's version.
+  VERSION: String
+
+  # The transform that moves nothing.
+  IDENTITY: Affine
+
+  # +number+ written short, as asobi writes numbers into SVG: no trailing
+  # zeros, never "-0".
+  def self.fmt: (Numeric number) -> String
+
+  # Shows a picture in asobi's live view.
+  def self.show: (untyped picture, **untyped) -> untyped
+
+  # A picture with +style+ merged into it, inside its moves, as asobi's
+  # words restyle one.
+  def self.restyle: (untyped node) { (Hash[Symbol, untyped] style) -> Hash[Symbol, untyped] } -> untyped
+
+  # A picture of asobi's.
+  module Art
+    # A motion +seconds+ long, whose picture at each moment the block gives,
+    # from the picture and how far into the loop the moment is, from 0 to 1.
+    def animate: (Float seconds) { (untyped art, Float position) -> untyped } -> untyped
+
+    # The picture moved.
+    def move: (?left: Float, ?up: Float, ?right: Float, ?down: Float) -> untyped
+  end
+
+  # The kinds of asobi's pictures.
+  module Picture
+    # A Data class of a picture with +fields+.
+    def self.define: (*Symbol fields) { () -> void } -> untyped
+  end
+
+  # An affine transform of asobi's: six numbers, as Canvas 2D gives them.
+  class Affine < Data
+    # The transform of the six numbers.
+    def self.new: (*Float numbers) -> instance
+
+    # A matrix that moves every point +x+ to the right and +y+ down.
+    def self.translate: (Float x, Float y) -> Affine
+  end
+
+  # A rectangle of asobi's, centered on the origin.
+  class Rect < Data
+    # A rectangle +w+ by +h+.
+    def self.new: (w: Float, h: Float) -> instance
+  end
+
+  # Outlines of asobi's.
+  class Path < Data
+    # A path of +commands+, filled by +fill_rule+.
+    def self.new: (commands: Array[untyped], fill_rule: Symbol) -> instance
+  end
+
+  # Words of asobi's, centered on the origin.
+  class Text < Data
+    # +string+ at +size+ in +font+, a list of font names.
+    def self.new: (string: String, size: Float, font: String) -> instance
+  end
+
+  # A picture of asobi's under a transform.
+  class Transformed < Data
+    # +art+ under +matrix+.
+    def self.new: (untyped art, Affine matrix) -> instance
+  end
+
+  # A picture of asobi's in a style.
+  class Styled < Data
+    # +art+ in +style+.
+    def self.new: (art: untyped, style: Hash[Symbol, untyped]) -> instance
+  end
+
+  # Pictures of asobi's together.
+  class Many < Data
+    # +items+ in +style+.
+    def self.new: (items: Array[untyped], style: Hash[Symbol, untyped]) -> instance
+  end
+
+  # The box a picture takes up.
+  class Box < Data
+    # The box of a rectangle +width+ by +height+, centered on the origin,
+    # under +matrix+.
+    def self.of_rect: (Float width, Float height, Affine matrix) -> Box
+
+    # The left side.
+    attr_reader x0: Float
+
+    # The top.
+    attr_reader y0: Float
+
+    # How wide it is.
+    def width: () -> Float
+
+    # How tall it is.
+    def height: () -> Float
+  end
+
+  # Checks of the values asobi's words are given.
+  module Check
+    # +value+ as a Float; raises TypeError with a teaching message for one
+    # that isn't a number.
+    def self.number: (untyped value, word: Symbol, name: Symbol, example: String, ?min: Numeric?, ?max: Numeric?) -> Float
+  end
+
+  # asobi's messages, in English and Japanese.
+  module Messages
+    # Adds the message +key+.
+    def self.add: (Symbol key, en: String, ja: String) -> void
+
+    # An error of +klass+ with the message +key+, filled in with +details+.
+    def self.error: (singleton(Exception) klass, Symbol key, **untyped details) -> Exception
+  end
+
+  # asobi's words for shapes, which a sketch calls.
+  module Shapes
+    # +value+ as a length a shape word takes; raises with a teaching message
+    # for one that isn't.
+    def self.size: (untyped value, Symbol word, Symbol name, String example) -> Float
+
+    # Words in a font.
+    def text: (?String string, **untyped options) -> untyped
+  end
+
+  # Answers that asobi works out once and recalls.
+  module Memo
+    # Recalls each picture's box.
+    module Boxes
+    end
+  end
+
+  # A picture as drawing instructions, with asobi's rules applied.
+  module Drawing
+    # The font of text without one.
+    FONT: String
+
+    # Hands +node+ to +painter+.
+    def self.draw: (untyped node, untyped painter) -> untyped
+
+    # The drawing instructions as plain data.
+    def self.data: (untyped node) -> untyped
+
+    # The painter that writes the instructions as plain data.
+    module Recorder
+    end
+  end
+
+  # The SVG renderer.
+  module SVG
+    # The painter that writes SVG.
+    module Writer
+      # The SVG of words.
+      def self.text: (String string, Float size, String font, Symbol origin, Float x, Float y) -> String
+    end
+  end
+
+  # The Canvas renderer, Ruby side.
+  module Canvas
+    # How many frames a second the player draws.
+    FPS: Integer
+
+    # The most frames one part of a reel holds.
+    MAX_FRAMES: Integer
+
+    # A CSS color as [red, green, blue, alpha], or +nil+ for "none".
+    def self.rgba: (String css) -> [Integer, Integer, Integer, Float | Integer]?
+
+    # The painter that builds a Canvas reel.
+    class Builder
+      # +number+ as the reel writes it.
+      def num: (Numeric number) -> Numeric
+
+      # A node of the scene that draws +shape+.
+      def draw: (Array[untyped] shape) -> Array[untyped]
+
+      # A node of the scene that draws nothing.
+      def nothing: () -> Array[untyped]
+
+      private def fade: (Array[untyped] node, Float alpha) -> Array[untyped]?
+
+      @shapes: Array[Array[untyped]]
+    end
+  end
+
+  # The pages asobi saves and serves.
+  module Reel
+    # A Canvas reel of +thing+.
+    def self.of: (untyped thing, **untyped options) -> Hash[String, untyped]
+
+    # The page of +thing+, a reel or a picture.
+    def self.html: (untyped thing, **untyped options) -> String
+
+    # The player's scripts that a page carries for a Canvas reel.
+    PAINTER: Array[String]
+
+    # +data+ as JSON that can sit inside a script tag.
+    def self.script_json: (untyped data) -> String
+
+    # A script of the player, safe between script tags.
+    def self.inline_js: (String path) -> String
+
+    # Writes the page of +thing+ to +path+, with +song+, an Asobi::Song, inside
+    # it, and answers +path+.
+    def self.save: (untyped thing, String path, **untyped options) -> String
+  end
+
+  # A song a page plays, made by asobi's play from an audio file.
+  class Song < Data
+    # The song of the audio file +name+, from the folder +from+.
+    def self.open: (String name, ?volume: Numeric, ?from: String) -> Song
+
+    # The full path of its audio file.
+    attr_reader path: String
+
+    # The song as a reel carries it, with its source +src+.
+    def entry: (?String src) -> Hash[String, untyped]
+  end
+
+  # The sketch running now, as asobi's words show and play it.
+  module Sketch
+    # Plays the audio file +name+ while the sketch shows.
+    def self.play: (String name, ?volume: Numeric) -> nil
+
+    # Shows +picture+ in asobi's live view.
+    def self.show: (untyped picture, **untyped options) -> untyped
+  end
+
+  # asobi's live view.
+  module Live
+    # The files of the live view's page, by address: their path and type.
+    WEB_FILES: Hash[String, [String, String]]
+
+    # The live view's web server.
+    class Server
+      private def web_file: (untyped socket, String address) -> void
+
+      private def respond: (untyped socket, String status, String type, String body) -> void
+    end
+  end
+end

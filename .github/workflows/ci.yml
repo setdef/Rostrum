@@ -1,0 +1,191 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# The release workflow: the gate, and each gem built and uploaded, for pushes
+# to trunk in batches and for each pushed release tag of a gem, ending with
+# Cutter's release workflow. Cutter tags and publishes a passing run's commit
+# as a GitHub release of each gem whose CHANGELOG.md lists something new under
+# Unreleased (.config/cutter.yml lists the gems). gate.yml gives each push a
+# separate verdict, and this workflow tests the pushes that arrive while a run
+# goes together.
+
+name: CI
+
+on:
+  push:
+    # A gem's release branches, such as rostrum-asobi/release/1.0, and its
+    # release tags, such as rostrum-asobi/v0.1.0. In GitHub's filter, *
+    # matches no slash, and no gem's name has one.
+    branches: [trunk, "*/release/*"]
+    tags: ["*/v*"]
+  # Cutter starts this workflow on trunk after its version and record
+  # commits, since GitHub starts no workflow for a push made with a run's
+  # token.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A push waits behind the run in progress for its branch or tag, and a newer
+# push may replace a push that is still waiting, so one run tests every
+# commit pushed meanwhile. A run is never canceled while it runs, which
+# Cutter needs. A rerun of a run's failed jobs and a run started by
+# workflow_dispatch each get a separate group, so that no push replaces them
+# while they wait.
+concurrency:
+  group: ci-${{ github.ref }}${{ (github.event_name == 'workflow_dispatch' || github.run_attempt != '1') && format('-{0}-{1}', github.run_id, github.run_attempt) || '' }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # Install exactly what Gemfile.lock locks, or fail.
+  BUNDLE_FROZEN: "true"
+
+jobs:
+  # The version each gem would release as, or nothing. Cutter's release job
+  # releases only what this job named, and both jobs pin one commit of Cutter.
+  version:
+    name: Version
+    uses: setdef/Cutter/.github/workflows/version.yml@4ff2b4ec7fa53dabe8ef020033dd1f4c6c790522 # v0.10.13
+    permissions:
+      contents: read
+
+  # As in gate.yml.
+  gate:
+    name: Gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        env:
+          LOCKS: ${{ hashFiles('Gemfile.lock') }}
+        with:
+          version: 2026.12.7
+          install: false
+          cache_save_post: true
+          cache_key: "{{default}}-{{env.LOCKS}}"
+
+      - name: Set up
+        run: bin/setup
+
+      - name: Run the gate
+        run: mise x -- bundle exec rake
+
+  # The gems' tests on Ruby 4.0, the oldest the gemspecs allow, since the gate
+  # runs on the Ruby that mise.toml pins. MISE_ENABLE_TOOLS leaves out the
+  # other tools of mise.toml, that Ruby included, but node, which
+  # rostrum-asobi's tests run.
+  oldest-ruby:
+    name: Tests on Ruby 4.0
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      MISE_ENABLE_TOOLS: ruby,node
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: 2026.12.7
+          install: false
+
+      - name: Install the bundle
+        run: mise x ruby@4.0.10 -- bundle install
+
+      - name: Run the gems' tests
+        run: |
+          for gem in gems/*/; do
+            mise x ruby@4.0.10 -- bundle exec rake "test:$(basename "${gem}")"
+          done
+
+  # The gems a release publishes, each in the folder of the artifact named by
+  # its tag prefix, such as release/rostrum-asobi/, so that a run for trunk
+  # publishes in each gem's release only that gem's file. Cutter writes the
+  # version into each gemspec before it releases (.config/cutter.yml), so each
+  # gem built from a commit that Cutter releases states its release's version.
+  # Only Ruby is installed: MISE_ENABLE_TOOLS leaves out the other tools of
+  # mise.toml.
+  package:
+    name: Package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      MISE_ENABLE_TOOLS: http:outfit-ruby
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: 2026.12.7
+
+      - name: Build the gems
+        run: |
+          for gemspec in gems/*/*.gemspec; do
+            name=$(basename "${gemspec}" .gemspec)
+            mkdir -p "release/${name}"
+            (cd "$(dirname "${gemspec}")" && mise x -- gem build "${name}.gemspec" && mv "${name}"-[0-9]*.gem "${GITHUB_WORKSPACE}/release/${name}/")
+          done
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release/
+          if-no-files-found: error
+          # A rerun of the job replaces the gems of an earlier attempt.
+          overwrite: true
+
+  # Cutter's release workflow (setdef/Cutter, docs/reference/release.md at
+  # the commit pinned here). Every other job is in its needs, since Cutter
+  # releases only when each passed. The job starts even when one failed, so
+  # that Cutter can stop the release and, for a tag, file an issue, where
+  # GitHub would skip the job and tell nobody. Cutter takes the GitHub App's
+  # token only where GitHub refuses the run's token, such as a tag at a commit
+  # whose workflow files differ from the default branch's. The App's key is a
+  # secret of the release environment, which only trunk, a gem's release
+  # branches, and a gem's release tags may use.
+  release:
+    name: Release
+    needs: [version, gate, oldest-ruby, package]
+    if: ${{ !cancelled() }}
+    uses: setdef/Cutter/.github/workflows/release.yml@4ff2b4ec7fa53dabe8ef020033dd1f4c6c790522 # v0.10.13
+    permissions:
+      contents: write
+      actions: write
+      issues: write
+    with:
+      artifact: release
+      app-id: ${{ vars.RELEASE_APP_ID }}
+      app-environment: ${{ (github.ref == 'refs/heads/trunk' || (startsWith(github.ref, 'refs/heads/') && contains(github.ref, '/release/')) || (startsWith(github.ref, 'refs/tags/') && contains(github.ref, '/v'))) && 'release' || '' }}
+    secrets:
+      app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  # Rostrum's documentation site, built by the release of RDoculous that this
+  # job pins: the workflow installs the release whose tag points at the
+  # commit pinned here. Only a run for trunk that published a release of any
+  # gem deploys, since only trunk may deploy to the github-pages environment,
+  # and a tag that a person pushed leaves the next release from trunk to
+  # deploy. GitHub starts no workflow for a release that a run publishes with
+  # its token, so the site is a job of this run, after the release job. After
+  # a failure, run only this job again: a rerun of the whole run finds the
+  # releases published, so its published output is false and this job is
+  # skipped.
+  docs:
+    name: Docs site
+    needs: release
+    if: ${{ github.ref == 'refs/heads/trunk' && needs.release.outputs.published == 'true' }}
+    uses: setdef/RDoculous/.github/workflows/github-pages.yml@8630f03e5fdf44c159633a99adea13d02e3764fb # v0.8.2
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

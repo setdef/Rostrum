@@ -1,0 +1,513 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Rostrum
+  # A camera for Rostrum that draws films with Apple's Core Graphics
+  # and Core Text, on a Mac with Apple silicon, through Step, which calls
+  # Apple's frameworks from Ruby. Give the camera the Step module your code
+  # loaded; the gem doesn't load it. _Step declares what the camera calls.
+  module CoreGraphics
+    # The camera: Rostrum::_Camera, drawing each picture into a bitmap in
+    # sRGB, and yielding each frame's pixels raw, as Rostrum::Frame's
+    # <tt>:rgba</tt>. It is also a Rostrum::_Ruler: it measures type as
+    # Core Text, which it draws with, does.
+    class Camera
+      # The frameworks it draws with, which it loads through Step.
+      FRAMEWORKS: Array[String]
+
+      # A camera that draws through +step+, the Step module, and loads
+      # FRAMEWORKS with it.
+      def initialize: (step: _Step) -> void
+
+      # The ascent, descent, and cap height of +font+, in pixels at its size
+      # and weight, as Core Text measures its font (CTFontGetAscent,
+      # CTFontGetDescent, and CTFontGetCapHeight). The camera measures each
+      # font once, whatever its spacing, however many times it is asked.
+      def metrics: (Rostrum::Font font) -> Rostrum::Metrics
+
+      # The width of +text+ in +font+, in pixels, its spacing included, as
+      # the camera measures the words it centers: Core Text's typographic
+      # width of the line it draws.
+      def width: (String text, Rostrum::Font font) -> Float
+
+      # Draws each of +pictures+ on +stage+, over its backdrop, and yields
+      # each frame.
+      def shoot: (Rostrum::Stage stage, Enumerable[Rostrum::picture] pictures) { (Rostrum::Frame frame) -> void } -> void
+
+      @step: _Step
+
+      @type: Type
+    end
+
+    # A Core Graphics bitmap context of a stage's size: 8 bits a channel,
+    # RGBA in sRGB, alpha premultiplied, which equals it unpremultiplied
+    # where the backdrop is opaque.
+    class Bitmap < Data
+      # A bitmap of +stage+'s size, made through +step+.
+      def self.of: (_Step step, Rostrum::Stage stage) -> Bitmap
+
+      # A bitmap context +width+ by +height+ pixels.
+      def self.context: (_Step step, Integer width, Integer height) -> Object
+
+      # The sRGB color space.
+      def self.srgb: (_Step step) -> Object
+
+      # A bitmap of +context+, the size of +stage+.
+      def self.new: (_Step step, Object context, Rostrum::Stage stage) -> instance
+
+      def initialize: (step: _Step, context: Object, stage: Rostrum::Stage) -> void
+
+      # The Step module.
+      attr_reader step: _Step
+
+      # The bitmap context.
+      attr_reader context: Object
+
+      # The stage it is the size of.
+      attr_reader stage: Rostrum::Stage
+
+      # A frame of its pixels.
+      def frame: () -> Rostrum::Frame
+
+      # Its pixels, four bytes each, row by row from the top.
+      def pixels: () -> String
+
+      # How many bytes its pixels take.
+      def bytes: () -> Integer
+    end
+
+    # One bitmap, which every frame of a film is drawn on in turn.
+    class Sheet
+      # A sheet for frames of +stage+, drawn through +step+, its type set
+      # with +type+.
+      def initialize: (_Step step, Rostrum::Stage stage, Type type) -> void
+
+      # +picture+ drawn over the stage's backdrop, from the top left, as a
+      # frame.
+      def shot: (Rostrum::picture picture) -> Rostrum::Frame
+
+      @stage: Rostrum::Stage
+
+      @bitmap: Bitmap
+
+      @canvas: Canvas
+
+      @painter: Painter
+    end
+
+    # A Core Graphics context's paths: each step of a Rostrum::Path is a
+    # method of its name that takes the step.
+    module Paths
+      # +rect+ as a CGRect.
+      def box: (Rostrum::Rect rect) -> Object
+
+      # Starts a new path.
+      def begin_path: () -> void
+
+      # Adds +rect+ to the path.
+      def add_rect: (Rostrum::Rect rect) -> void
+
+      # Starts a new outline at the step's point.
+      def move: (Rostrum::command command) -> void
+
+      # Adds a straight line to the step's point.
+      def line: (Rostrum::command command) -> void
+
+      # Adds a cubic Bézier curve through the step's control points to its
+      # point.
+      def cubic: (Rostrum::command command) -> void
+
+      # Closes the outline.
+      def close: (Rostrum::command command) -> void
+
+      # Paints the path in +mode+, one of Core Graphics' drawing modes.
+      def draw_path: (Integer mode) -> void
+
+      # Clips what follows to the path.
+      def clip: () -> void
+
+      @step: _Step
+
+      @context: Object
+    end
+
+    # A Core Graphics context's paints, lines, text modes, shadows, and
+    # images.
+    module Paints
+      # Core Graphics' function that sets the color of each paint.
+      SETTERS: Hash[Symbol, :CGContextSetRGBFillColor | :CGContextSetRGBStrokeColor]
+
+      # Sets the color of +paint+, <tt>:fill</tt> or <tt>:stroke</tt>, to
+      # +color+.
+      def color: (Symbol paint, Rostrum::Color color) -> void
+
+      # Sets the width of lines.
+      def line_width: (Float width) -> void
+
+      # Sets Core Graphics' text drawing mode.
+      def text_mode: (Integer mode) -> void
+
+      # Puts the text position back at the origin, from where the last line
+      # drawn left it.
+      def text_home: () -> void
+
+      # Sets a shadow at +offset+, a CGSize, blurred by +blur+, in +color+, a
+      # CGColor.
+      def shadow: (Object offset, Float blur, Object color) -> void
+
+      # Draws +image+, a CGImage, over +rect+.
+      def draw_image: (Rostrum::Rect rect, Object image) -> void
+
+      # +rect+ as a CGRect (Paths#box).
+      def box: (Rostrum::Rect rect) -> Object
+
+      @step: _Step
+
+      @context: Object
+    end
+
+    # A Core Graphics context, as Ruby calls it through Step: its graphics
+    # state and its matrix, with its paths (Paths) and paints (Paints).
+    class Canvas
+      include Paths
+
+      include Paints
+
+      # A Rostrum::Matrix of +transform+, a CGAffineTransform.
+      def self.matrix: (_Transform transform) -> Rostrum::Matrix
+
+      # A canvas of +context+, drawn on through +step+, joining and ending
+      # lines round and scaling images smoothly.
+      def initialize: (_Step step, Object context) -> void
+
+      # The Step module.
+      attr_reader step: _Step
+
+      # The context.
+      attr_reader context: Object
+
+      # Yields, and puts the graphics state back as it was.
+      def inside: [T] () { () -> T } -> T
+
+      # Yields with +matrix+ applied, inside.
+      def under: [T] (Rostrum::Matrix matrix) { () -> T } -> T
+
+      # Applies +matrix+ to what follows.
+      def concat: (Rostrum::Matrix matrix) -> void
+
+      # Yields with y growing up from +left+, +bottom+, as Core Graphics
+      # draws images and Core Text draws type upright.
+      def upright: [T] (Float left, Float bottom) { () -> T } -> T
+
+      # How much the current matrix stretches lengths, to pixels.
+      def scale: () -> Float
+
+      # Yields inside a transparency layer, which is composited at +alpha+.
+      def transparent: [T] (Float alpha) { () -> T } -> T
+    end
+
+    # A look's paint, in Core Graphics' terms.
+    class Brush
+      # The drawing mode for a path, by whether it fills, whether it strokes,
+      # and its fill rule.
+      PATHS: Hash[Array[bool | Symbol], Integer]
+
+      # The drawing mode for text, by whether it fills and whether it strokes.
+      TEXT: Hash[Array[bool], Integer]
+
+      # A brush in +look+ on +canvas+.
+      def initialize: (Canvas canvas, Rostrum::Look look) -> void
+
+      # Paints the current path by +rule+, in the look's colors; paints
+      # nothing for a look with neither a fill nor a line.
+      def paint: (Symbol rule) -> void
+
+      # Sets the look's colors and answers the text drawing mode for it, or
+      # +nil+ for a look with neither a fill nor a line.
+      def text: () -> Integer?
+
+      private def ink: () -> true
+
+      private def fill: () -> void
+
+      private def stroke: () -> void
+
+      @canvas: Canvas
+
+      @look: Rostrum::Look
+    end
+
+    # A Rostrum painter that adds shapes to the current path, for painting a
+    # shape or clipping to a window. Words and images have no outline it
+    # can add.
+    class Outline
+      # An outline on +canvas+.
+      def initialize: (Canvas canvas) -> void
+
+      # Adds +rect+.
+      def rect: (Rostrum::Rect rect) -> void
+
+      # Adds +path+'s steps.
+      def path: (Rostrum::Path path) -> void
+
+      # Raises ArgumentError.
+      def words: (Rostrum::Words words) -> bot
+
+      # Raises ArgumentError.
+      def image: (Rostrum::Image image) -> bot
+
+      # Adds the picture's outline under its matrix.
+      def placed: (Rostrum::Placed placed) -> void
+
+      # Adds the picture's outline; a window's look doesn't matter.
+      def styled: (Rostrum::Styled styled) -> void
+
+      # Adds each picture's outline.
+      def group: (Rostrum::Group group) -> void
+
+      @canvas: Canvas
+    end
+
+    # The Rostrum painter that draws a picture on a canvas, each part in the
+    # look it inherits.
+    class Painter
+      # A painter on +canvas+, setting type with +type+, in +look+
+      # (Rostrum::Look::AROUND unless given).
+      def initialize: (Canvas canvas, Type type, ?Rostrum::Look look) -> void
+
+      # Fills and strokes +rect+.
+      def rect: (Rostrum::Rect rect) -> void
+
+      # Fills and strokes +path+ by its rule.
+      def path: (Rostrum::Path path) -> void
+
+      # Writes +words+.
+      def words: (Rostrum::Words words) -> void
+
+      # Draws +image+.
+      def image: (Rostrum::Image image) -> void
+
+      # Draws the picture under its matrix.
+      def placed: (Rostrum::Placed placed) -> void
+
+      # Draws the picture in its look.
+      def styled: (Rostrum::Styled styled) -> void
+
+      # Draws the pictures in their look.
+      def group: (Rostrum::Group group) -> void
+
+      private def within: (Rostrum::Styled | Rostrum::Group arrangement) -> void
+
+      private def draw: (Array[Rostrum::picture] pictures, Rostrum::Look look) -> void
+
+      private def shape: (Symbol rule) { (Outline outline) -> void } -> void
+
+      @canvas: Canvas
+
+      @type: Type
+
+      @look: Rostrum::Look
+    end
+
+    # A look's opacity and effects: a transparency layer, with each effect
+    # set before it. Rostrum::_Layer.
+    class Layer
+      # The layer of +look+ on +canvas+.
+      def initialize: (Canvas canvas, Rostrum::Look look) -> void
+
+      # Yields inside the layer, or as it is for a look that isn't one.
+      def around: [T] () { () -> T } -> T?
+
+      # Sets +shadow+ under the layer.
+      def shadow: (Rostrum::Shadow shadow) -> void
+
+      # Clips the layer to the outline of +clip+'s window.
+      def clip: (Rostrum::Clip clip) -> void
+
+      private def layer: [T] () { () -> T } -> T
+
+      @canvas: Canvas
+
+      @look: Rostrum::Look
+    end
+
+    # A shadow in device pixels, as Core Graphics takes one: its offset and
+    # its blur aren't scaled by the current matrix, and its blur is a radius,
+    # taken here as twice the Gaussian's standard deviation.
+    class Umbra
+      # +shadow+ on +canvas+, at the canvas's current scale.
+      def initialize: (Canvas canvas, Rostrum::Shadow shadow) -> void
+
+      # Sets the shadow for what is drawn next.
+      def cast: () -> void
+
+      private def offset: () -> Object
+
+      private def right: () -> Float
+
+      private def down: () -> Float
+
+      private def color: () -> Object
+
+      private def shade: () -> Rostrum::Color
+
+      @canvas: Canvas
+
+      @shadow: Rostrum::Shadow
+
+      @scale: Float
+    end
+
+    # An image, drawn upright over its rectangle.
+    class Picture
+      # +image+ on +canvas+.
+      def initialize: (Canvas canvas, Rostrum::Image image) -> void
+
+      # Decodes the PNG with Image I/O and draws it.
+      def draw: () -> void
+
+      private def bottom: () -> Float
+
+      private def area: () -> Rostrum::Rect
+
+      private def decoded: () -> Object
+
+      private def data: () -> Object
+
+      @canvas: Canvas
+
+      @image: Rostrum::Image
+
+      @step: _Step
+    end
+
+    # A Core Text font and its measurements.
+    class Face < Data
+      # A face of +font+, a Core Text font, measured through +step+.
+      def self.of: (_Step step, Object font) -> Face
+
+      # A face of +font+, measured as +metrics+.
+      def self.new: (Object font, Rostrum::Metrics metrics) -> instance
+
+      def initialize: (font: Object, metrics: Rostrum::Metrics) -> void
+
+      # The Core Text font.
+      attr_reader font: Object
+
+      # Its ascent, descent, and cap height, in pixels at its size.
+      attr_reader metrics: Rostrum::Metrics
+
+      # How far below its middle a line of the font stands, at +scale+
+      # pixels a unit: half the difference of its ascent and descent, each
+      # rounded to whole pixels, by Rostrum::Metrics#middle.
+      def middle: (Float scale) -> Float
+
+      private def scaled: (Float scale) -> Rostrum::Metrics
+
+      private def grown: (:ascent | :descent line, Float scale) -> Float
+    end
+
+    # Core Text fonts by Rostrum::Font, each made once: by family name, or
+    # the system's interface font for "system-ui", at a weight trait.
+    class Fonts
+      # Core Text's weight trait for each CSS weight, from -1 to 1. A weight
+      # between is placed on a line through 400.
+      WEIGHTS: Hash[Integer, Float]
+
+      # The fonts made through +step+.
+      def initialize: (_Step step) -> void
+
+      # The Core Text font for +font+, whatever its spacing.
+      def []: (Rostrum::Font font) -> Object
+
+      # The ascent, descent, and cap height of the Core Text font for
+      # +font+, whatever its spacing, in pixels at its size; each font is
+      # measured once.
+      def metrics: (Rostrum::Font font) -> Rostrum::Metrics
+
+      # How far below its middle a line of +font+ stands, at +scale+ pixels
+      # a unit (Face#middle).
+      def middle: (Rostrum::Font font, Float scale) -> Float
+
+      private def face: (Rostrum::Font font) -> Face
+
+      private def made: (Rostrum::Font font) -> Face
+
+      private def descriptor: (Rostrum::Font font) -> Object
+
+      private def attributes: (Rostrum::Font font) -> Hash[Object, Object]
+
+      private def traits: (Integer weight) -> Hash[Object, Float]
+
+      private def family: (String name) -> String
+
+      @step: _Step
+
+      @faces: Hash[Rostrum::Font, Face]
+    end
+
+    # Lines of type, set with Core Text.
+    class Type
+      # Type set through +step+.
+      def initialize: (_Step step) -> void
+
+      # The Step module.
+      attr_reader step: _Step
+
+      # A Core Text line of +words+, in their font, with their spacing after
+      # each letter, in the context's colors.
+      def line: (Rostrum::Words words) -> Object
+
+      # How wide +line+ is: the advance of its letters.
+      def width: (Object line) -> Float
+
+      # How wide +text+ is in +font+, spacing included: the width of the
+      # line that Core Text sets for words of it.
+      def advance: (String text, Rostrum::Font font) -> Float
+
+      # The ascent, descent, and cap height of Core Text's font for +font+,
+      # whatever its spacing, each font measured once.
+      def metrics: (Rostrum::Font font) -> Rostrum::Metrics
+
+      # How far below its middle a line of +font+ stands, at +scale+ pixels a
+      # unit: half the difference of its ascent and descent, each rounded to
+      # whole pixels, as a browser rounds them.
+      def middle: (Rostrum::Font font, Float scale) -> Float
+
+
+      private def attributed: (Rostrum::Words words) -> Object
+
+      private def attributes: (Rostrum::Font font) -> Hash[Object, Object]
+
+      @step: _Step
+
+      @fonts: Fonts
+    end
+
+    # Words, written upright with their middle on their point.
+    class Line
+      # +words+, set by +type+ on +canvas+.
+      def initialize: (Type type, Rostrum::Words words, Canvas canvas) -> void
+
+      # Writes the words in +look+; writes nothing for a look with neither
+      # a fill nor a line.
+      def write: (Rostrum::Look look) -> void
+
+      private def type: (Integer? mode) -> void
+
+      private def line: () -> Object
+
+      private def left: () -> Float
+
+      private def baseline: () -> Float
+
+      @type: Type
+
+      @words: Rostrum::Words
+
+      @canvas: Canvas
+
+      @line: Object?
+    end
+  end
+end

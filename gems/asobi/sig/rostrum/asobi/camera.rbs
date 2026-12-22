@@ -1,0 +1,489 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Rostrum
+  module Asobi
+    # A camera for Rostrum that draws each picture with asobi's
+    # player in Chrome, headless, and gives each frame as a PNG screenshot.
+    # It is also a Rostrum::_Ruler: it measures type as asobi's player does
+    # when it centers words, in the same Chrome.
+    class Camera
+      # A camera that runs Chrome as +chrome+, a command and any arguments
+      # before Chrome's own, such as
+      # <tt>["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"]</tt>.
+      def initialize: (chrome: Array[String]) -> void
+
+      # The ascent, descent, and cap height of +font+, in pixels at its size
+      # and weight, as Chrome measures them for asobi's player: the ascent
+      # and descent are the whole pixels the player stands words on, and the
+      # cap height is the height of a capital H. Measures a font once,
+      # whatever its spacing. Raises IOError when Chrome stops answering.
+      def metrics: (Rostrum::Font font) -> Rostrum::Metrics
+
+      # The width of +text+ in +font+, in pixels, its spacing included, as
+      # asobi's player measures the words it centers; the width of "0" is
+      # measured with the font's metrics. Measures each text in each font
+      # once. Raises IOError when Chrome stops answering.
+      #
+      # The camera starts Chrome, headless, for its first measurement and
+      # keeps that one running for all the others, until the Ruby process
+      # ends. Chrome starts only for a measurement, never for shooting a
+      # film, which has a Chrome of its own while it shoots.
+      def width: (String text, Rostrum::Font font) -> Float
+
+      # Has Chrome draw each of +pictures+ on +stage+, a minute of frames to
+      # a page, and yields each frame as a PNG. Raises IOError when Chrome
+      # stops answering.
+      def shoot: (Rostrum::Stage stage, Enumerable[Rostrum::picture] pictures) { (Rostrum::Frame frame) -> void } -> void
+
+      @chrome: Array[String]
+
+      @ruler: Ruler
+    end
+
+    # What a camera has measured of fonts through Chrome, each kept for the
+    # next time it is asked, with the Chrome that measures them, started
+    # for the first measurement and ended with the Ruby process.
+    class Ruler
+      # One page's measurements: the width of its text, and its font's
+      # metrics.
+      class Measure < Data
+        # The measurements that the page's script gave: its width, ascent,
+        # descent, and cap_height.
+        def self.of: (Hash[String, Integer | Float] measured) -> Measure
+
+        # The metrics among +measured+.
+        def self.metrics: (Hash[String, Integer | Float] measured) -> Rostrum::Metrics
+
+        # The length +name+ among +measured+, in pixels.
+        def self.length: (Hash[String, Integer | Float] measured, String name) -> Float
+
+        # A measure of +width+ and +metrics+.
+        def self.new: (Float width, Rostrum::Metrics metrics) -> instance
+
+        def initialize: (width: Float, metrics: Rostrum::Metrics) -> void
+
+        # The text's width, in pixels.
+        attr_reader width: Float
+
+        # The font's metrics.
+        attr_reader metrics: Rostrum::Metrics
+      end
+
+      # A ruler that runs Chrome as +chrome+, a command and any arguments
+      # before Chrome's own.
+      def initialize: (Array[String] chrome) -> void
+
+      # The metrics of +font+, whatever its spacing.
+      def metrics: (Rostrum::Font font) -> Rostrum::Metrics
+
+      # The width of +text+ in +font+.
+      def width: (String text, Rostrum::Font font) -> Float
+
+      private def measure: (Specimen specimen) -> Measure
+
+      private def measured: (Specimen specimen) -> Hash[String, Integer | Float]
+
+      private def tab: () -> Tab
+
+      private def keep: (Specimen specimen, Measure measure) -> Measure
+
+      @chrome: Array[String]
+
+      @metrics: Hash[Rostrum::Font, Rostrum::Metrics]
+
+      @widths: Hash[Specimen, Float]
+
+      @tab: Tab?
+    end
+
+    # One text in one font on a page of asobi's player, which Chrome loads
+    # to measure the text as the player does.
+    class Specimen < Data
+      include Saved
+
+      # The side of the page and of its tab, in pixels.
+      SIDE: Integer
+
+      # The script that draws the text with the player's painter and gives
+      # what the painter measured: width, ascent, and descent, with the
+      # height of a capital H. +REEL+ stands where the reel goes.
+      MEASURE: String
+
+      # A specimen of +text+ in +font+.
+      def self.new: (Rostrum::Font font, String text) -> instance
+
+      def initialize: (font: Rostrum::Font, text: String) -> void
+
+      # The font.
+      attr_reader font: Rostrum::Font
+
+      # The text.
+      attr_reader text: String
+
+      # The page: the player's checker and painter, and a script that keeps
+      # the measurements in <tt>window.measured</tt>.
+      def html: () -> String
+
+      # The font without its spacing, which its metrics don't depend on.
+      def typeface: () -> Rostrum::Font
+
+      # The Canvas reel of the text, centered on the page.
+      def reel: () -> Hash[String, untyped]
+
+      private def scripts: () -> String
+    end
+
+    # Up to a minute of a film's frames, on one page of asobi's player.
+    class Page < Data
+      include Saved
+
+      # How many frames a second asobi's player draws.
+      FPS: Integer
+
+      # How many frames one page holds: a minute's, the most a Canvas reel
+      # of asobi 0.4.0 holds in one part.
+      MINUTE: Integer
+
+      # The pages of +pictures+ on +stage+, a minute to a page, each made as
+      # it is asked for.
+      def self.all: (Rostrum::Stage stage, Enumerable[Rostrum::picture] pictures) -> Enumerator::Lazy[Page, void]
+
+      # A page of +arts+, asobi's pictures, on +stage+.
+      def self.new: (Rostrum::Stage stage, Array[untyped] arts) -> instance
+
+      # The stage.
+      attr_reader stage: Rostrum::Stage
+
+      # The frames' pictures, as asobi art.
+      attr_reader arts: Array[untyped]
+
+      # The page: asobi's player, with its reel.
+      def html: () -> String
+
+      # The Canvas reel of its loop. Raises ArgumentError when asobi would keep
+      # fewer frames than it has, as it does past MINUTE.
+      def reel: () -> Hash[String, untyped]
+
+      # +reel+, when it kept every frame; raises ArgumentError otherwise.
+      def whole: (Hash[String, untyped] reel) -> Hash[String, untyped]
+
+      # How many frames it has.
+      def frames: () -> Integer
+
+      # A frame of the stage, of the PNG +png+.
+      def frame: (String png) -> Rostrum::Frame
+
+      # The frames as one loop of asobi's motion.
+      def loop: () -> Loop
+
+    end
+
+    # What has an +html+ page to save to a file.
+    module Saved
+      # The page that is saved.
+      def html: () -> String
+
+      # Yields the path of a file that holds the page, while it exists, and
+      # answers what the block does.
+      def saved: [T] () { (String path) -> T } -> T
+    end
+
+    # A page's frames as one loop of an asobi motion, a frame each sixtieth
+    # of a second.
+    class Loop < Data
+      # The loop of +arts+ on +stage+.
+      def self.new: (Rostrum::Stage stage, Array[untyped] arts) -> instance
+
+      # The loop of every frame of +film+, on its stage, each one clickable.
+      def self.of: (Rostrum::Film film) -> Loop
+
+      # The picture of each frame of +film+ over its stage's backdrop, so that
+      # a click anywhere on the stage lands on a shape, which asobi's player
+      # needs to start the film.
+      def self.clickable: (Rostrum::Film film) -> Array[Rostrum::Group]
+
+      # The stage.
+      attr_reader stage: Rostrum::Stage
+
+      # The frames' pictures, as asobi art.
+      attr_reader arts: Array[untyped]
+
+      # How many frames it has.
+      def frames: () -> Integer
+
+      # asobi's options for the reel: the stage's color and size, without
+      # the player's buttons.
+      def setting: () -> Hash[Symbol, untyped]
+
+      # Yields the motion, played once from a click on it and then at rest, and
+      # asobi's options for a page that shows it: the stage's color and size,
+      # with the player's buttons.
+      def screened: [T] () { (untyped motion, Hash[Symbol, untyped] setting) -> T } -> T
+
+      # The motion.
+      def motion: () -> untyped
+
+      # The art at +position+, from 0 to 1, of the loop, centered on the
+      # stage as asobi's view is.
+      def art_at: (Float position) -> untyped
+
+      # The frame at +position+.
+      def index: (Float position) -> Integer
+
+      # +art+, moved from the stage's top left corner to asobi's middle.
+      def centered: (untyped art) -> untyped
+    end
+
+    # Chrome, headless, driven over its DevTools protocol on a pair of pipes.
+    class Chrome
+      # Chrome's switches: headless, the protocol on pipes, sRGB, no
+      # scrollbars, no sound, and no first-run questions.
+      SWITCHES: Array[String]
+
+      # Runs Chrome as +command+, with a profile of its own that goes away
+      # after, and yields it; Chrome ends after the block.
+      def self.open: [T] (Array[String] command) { (Chrome chrome) -> T } -> T
+
+      # Runs Chrome as +command+, with a profile of its own, until #finish
+      # or the end of the Ruby process, which finishes it.
+      def self.start: (Array[String] command) -> Chrome
+
+      # Chrome's arguments, with the profile in +profile+.
+      def self.arguments: (String profile) -> Array[String]
+
+      # Starts +command+ with its profile in +profile+.
+      def initialize: (Array[String] command, String profile) -> void
+
+      # Yields Chrome, then ends it.
+      def using: [T] () { (Chrome chrome) -> T } -> T
+
+      # Ends Chrome, and deletes its profile. Does nothing more when Chrome
+      # has ended.
+      def finish: () -> void
+
+      # The result of the protocol's +method+ with +params+, in +session+, if
+      # given. Raises IOError when Chrome stops answering.
+      def call: (String method, ?String? session, **untyped params) -> Hash[String, untyped]
+
+      # The first message from Chrome for which the block is true.
+      def until_message: () { (Hash[String, untyped] message) -> boolish } -> Hash[String, untyped]
+
+      # A tab +width+ by +height+ pixels.
+      def tab: (Integer width, Integer height) -> Tab
+
+      private def stop: () -> void
+
+      private def answer: () -> Hash[String, untyped]
+
+      @profile: String
+
+      @pipes: Pipes
+
+      @pid: Integer?
+
+      @id: Integer
+    end
+
+    # How a Chrome that this process starts gets its ends of the pipes.
+    module Inheritance : _Ends
+      # Chrome's ends of the pipes, and what hands them over.
+      interface _Ends
+        # The end that Chrome reads.
+        def commands: () -> IO
+
+        # The end that Chrome writes.
+        def answers: () -> IO
+
+        # The switches that tell Chrome where the pipes are.
+        def switches: () -> Array[String]
+
+        # The options of Process.spawn that hand the pipes over.
+        def wiring: () -> Hash[untyped, untyped]
+      end
+
+      # A class of ends.
+      interface _Way
+        # The ends +commands+, which Chrome reads, and +answers+, which it
+        # writes.
+        def new: (IO commands, IO answers) -> (Descriptors | Handles)
+      end
+
+      # The way of Windows, by +true+, and of any other system, by +false+.
+      WAYS: Hash[bool, _Way]
+
+      # The ends +commands+ and +answers+, in this system's way.
+      def self.here: (IO commands, IO answers) -> (Descriptors | Handles)
+
+      # Starts +program+ with +arguments+ and these ends, closes them here, and
+      # returns its process's number. The ends are made blocking: Ruby makes
+      # pipes non-blocking, and Chrome, reading an empty one that is, takes it
+      # as closed and ends.
+      def start: (Array[String] program, Array[String] arguments) -> Integer
+
+      # Both ends, the one that Chrome reads first.
+      def pipes: () -> Array[IO]
+
+      private def spawn: (Array[String] program, Array[String] arguments) -> Integer
+
+      # The ends as descriptors 3 and 4, where Chrome looks for them unless
+      # told otherwise. Ruby can't do this on Windows.
+      class Descriptors < Data
+        include Inheritance
+
+        # The ends +commands+ and +answers+.
+        def self.new: (IO commands, IO answers) -> instance
+
+        # The end that Chrome reads.
+        attr_reader commands: IO
+
+        # The end that Chrome writes.
+        attr_reader answers: IO
+
+        # No switches.
+        def switches: () -> Array[String]
+
+        # The ends, as descriptors 3 and 4.
+        def wiring: () -> Hash[untyped, untyped]
+      end
+
+      # The ends as Windows handles that Chrome inherits, told their numbers.
+      # This needs fiddle, which comes with Ruby. In a bundle on Windows, list
+      # it in the Gemfile.
+      class Handles < Data
+        include Inheritance
+
+        # The ends +commands+ and +answers+, whose handles' numbers +function+
+        # of the C library +library+ gives, unless given, those of Ruby's C
+        # runtime.
+        def self.new: (IO commands, IO answers) -> instance
+                    | (commands: IO, answers: IO, ?library: String?, ?function: String) -> instance
+
+        def initialize: (commands: IO, answers: IO, ?library: String?, ?function: String) -> void
+
+        # The end that Chrome reads.
+        attr_reader commands: IO
+
+        # The end that Chrome writes.
+        attr_reader answers: IO
+
+        # The C library, or +nil+ for the one that runs Ruby.
+        attr_reader library: String?
+
+        # Its function that gives a descriptor's number.
+        attr_reader function: String
+
+        # The switch that gives Chrome the handles' numbers.
+        def switches: () -> Array[String]
+
+        # The ends, inherited along with the standard streams.
+        def wiring: () -> Hash[untyped, untyped]
+
+        private def numbers: () -> Array[Integer]
+
+        private def number: () -> Fiddle::Function
+
+        private def address: () -> Integer
+      end
+    end
+
+    # The pair of pipes the protocol runs on: Chrome reads commands on one and
+    # writes answers on the other, each message ended by a NUL.
+    class Pipes < Data
+      # Two new pipes.
+      def self.open: () -> Pipes
+
+      # The pipes' ends, by role.
+      def self.new: (IO commands, IO input, IO output, IO answers) -> instance
+                  | (*IO ends) -> instance
+
+      # Chrome's end of the commands.
+      attr_reader commands: IO
+
+      # This end of the commands.
+      attr_reader input: IO
+
+      # This end of the answers.
+      attr_reader output: IO
+
+      # Chrome's end of the answers.
+      attr_reader answers: IO
+
+      # Starts +program+ with +arguments+, hands it Chrome's ends, and returns
+      # its process's number.
+      def start: (Array[String] program, Array[String] arguments) -> Integer
+
+      # Sends +command+.
+      def write: (Command command) -> Integer
+
+      # The next message from Chrome. Raises IOError when Chrome stopped
+      # answering.
+      def read: () -> Hash[String, untyped]
+    end
+
+    # A command of the protocol.
+    class Command < Data
+      # Command +id+, +method+ with +params+, in +session+, if given.
+      def self.new: (Integer id, String method, Hash[Symbol, untyped] params, String? session) -> instance
+
+      # Its number, which its answer carries.
+      attr_reader id: Integer
+
+      # What it asks.
+      attr_reader method: String
+
+      # Its parameters.
+      attr_reader params: Hash[Symbol, untyped]
+
+      # The page's session it goes to, or +nil+ for the browser.
+      attr_reader session: String?
+
+      # The command as the pipe carries it.
+      def to_s: () -> String
+    end
+
+    # A tab of Chrome, the stage's size, whose page's clock moves only when
+    # told, a frame at a time.
+    class Tab
+      # The clock the page runs on: it stands still, and drawAt moves it.
+      CLOCK: String
+
+      # Waits half a second for the page's images, as asobi's player draws
+      # once they have loaded.
+      SETTLING: String
+
+      # The time, in milliseconds, of +frame+.
+      def self.time: (Integer frame) -> Float
+
+      # A tab of +chrome+, +width+ by +height+ pixels.
+      def initialize: (Chrome chrome, Integer width, Integer height) -> void
+
+      # Shows each of +pages+, and yields each frame of each.
+      def show: (Enumerable[Page] pages) { (Rostrum::Frame frame) -> void } -> void
+
+      # Loads the page in +path+, waits for it to settle, and draws its first
+      # frame.
+      def load: (String path) -> String
+
+      # A PNG of +frame+.
+      def shoot: (Integer frame) -> String
+
+      # Loads +specimen+'s page and answers what its script measured:
+      # <tt>width</tt>, <tt>ascent</tt>, <tt>descent</tt>, and
+      # <tt>cap_height</tt>, in pixels.
+      def measure: (Specimen specimen) -> Hash[String, Integer | Float]
+
+      private def navigate: (String path) -> Hash[String, untyped]
+
+      private def showing: (Page page) { (Rostrum::Frame frame) -> void } -> void
+
+      private def frame_of: (Page page, Integer index) -> Rostrum::Frame
+
+      private def command: (String method, **untyped) -> Hash[String, untyped]
+
+      @chrome: Chrome
+
+      @session: String
+    end
+  end
+end

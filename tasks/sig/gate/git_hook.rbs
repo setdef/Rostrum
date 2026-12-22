@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Gate
+  # What Git puts in the environment of a hook.
+  module GitHook
+    # The environment that unsets each variable Git sets for a hook, for
+    # +Kernel#system+.
+    VARIABLES: Hash[String, nil]
+  end
+end

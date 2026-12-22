@@ -1,0 +1,73 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# yaml-language-server: $schema=https://raw.githubusercontent.com/setdef/Cutter/4ff2b4ec7fa53dabe8ef020033dd1f4c6c790522/schema/cutter.schema.json
+
+# The settings of setdef/Cutter's version, release, and build cop workflows,
+# which .github/workflows/ci.yml and build-cop.yml call (docs/reference/release.md
+# and build-cop.md in Cutter, at the commit that both pin). Cutter reads the file
+# as Psych's safe_load does, YAML 1.1.
+
+# Each gem is a package that releases apart from the others, from its
+# changelog, with tags that start with its name and a slash, such as
+# rostrum-asobi/v0.1.0. Each release is titled with the gem's name.
+#
+# Cutter writes each release's version into a package's version files, in a
+# commit on trunk, before the run of that commit releases it, so that the
+# tree of each tag states its version. Bundler refuses a frozen install when
+# Gemfile.lock and the gemspec state different versions of the gem. Each
+# gemspec's line is declared, since Cutter's gemspec kind reads single quotes
+# and these gemspecs have double quotes.
+packages:
+  - prefix: rostrum/
+    changelog: gems/rostrum/CHANGELOG.md
+    version-files:
+      - path: gems/rostrum/rostrum.gemspec
+        before: '.version = "'
+        after: '"'
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: rostrum
+  - prefix: rostrum-asobi/
+    changelog: gems/asobi/CHANGELOG.md
+    version-files:
+      - path: gems/asobi/rostrum-asobi.gemspec
+        before: '.version = "'
+        after: '"'
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: rostrum-asobi
+  - prefix: rostrum-core_graphics/
+    changelog: gems/core_graphics/CHANGELOG.md
+    version-files:
+      - path: gems/core_graphics/rostrum-core_graphics.gemspec
+        before: '.version = "'
+        after: '"'
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: rostrum-core_graphics
+  - prefix: rostrum-lota/
+    changelog: gems/lota/CHANGELOG.md
+    version-files:
+      - path: gems/lota/rostrum-lota.gemspec
+        before: '.version = "'
+        after: '"'
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: rostrum-lota
+  - prefix: rostrum-projector/
+    changelog: gems/projector/CHANGELOG.md
+    version-files:
+      - path: gems/projector/rostrum-projector.gemspec
+        before: '.version = "'
+        after: '"'
+      - path: Gemfile.lock
+        kind: Gemfile.lock
+        name: rostrum-projector
+
+# gate.yml gives each push a separate run, so its red run shows the build cop
+# which commit broke trunk, without a bisection.
+build-cop:
+  # A gem's release branches, such as rostrum-asobi/release/1.0, as in ci.yml.
+  branches: [trunk, "*/release/*"]
+  per-push-workflow: gate.yml

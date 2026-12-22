@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Reek runs every detector it has, at its default limits, but one.
+detectors:
+  # IrresponsibleModule asks for a comment directly above each class and
+  # module in lib/. A module's doc comment goes in its signature in sig/
+  # instead (CONTRIBUTING.md, "Writing code"): CONTRIBUTING.md forbids a comment
+  # above a definition in lib/, and the RDoc coverage check fails on a
+  # public module with no doc comment in sig/.
+  IrresponsibleModule:
+    enabled: false

@@ -1,0 +1,197 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Rostrum
+  module CoreGraphics
+    # Step, as the camera calls it: the C functions of Core Graphics, Core
+    # Text, and Image I/O by their names, and the constants, structs, and
+    # classes it reads by theirs. Core Foundation's values, such as a
+    # context or a font, are opaque to the camera, as Objects.
+    interface _Step
+      # Loads the framework +name+.
+      def framework: (String name) -> void
+
+      # The enumeration constant +name+.
+      def const_get: (:KCGLineJoinRound | :KCGLineCapRound | :KCGInterpolationHigh | :KCGImageAlphaPremultipliedLast | :KCTFontUIFontSystem name) -> Integer
+                   # The string constant +name+, such as an attribute's key.
+                   | (:KCGColorSpaceSRGB | :KCTFontFamilyNameAttribute | :KCTFontTraitsAttribute | :KCTFontWeightTrait | :KCTFontAttributeName | :KCTForegroundColorFromContextAttributeName | :KCTKernAttributeName name) -> Object
+                   # The struct +name+.
+                   | (:CGRect | :CGSize | :CGAffineTransform name) -> _Struct
+                   # The class NSData.
+                   | (:NSData name) -> _DataClass
+                   # The class NSAttributedString.
+                   | (:NSAttributedString name) -> _AttributedStringClass
+
+      # Calls the function that sets a context's fill or line color.
+      def public_send: (:CGContextSetRGBFillColor | :CGContextSetRGBStrokeColor function, Object context, Float red, Float green, Float blue, Float alpha) -> void
+
+      # CGColorSpaceCreateWithName.
+      def CGColorSpaceCreateWithName: (Object name) -> Object
+
+      # CGBitmapContextCreate.
+      def CGBitmapContextCreate: (nil data, Integer width, Integer height, Integer bits, Integer row, Object space, Integer info) -> Object
+
+      # CGBitmapContextGetData.
+      def CGBitmapContextGetData: (Object context) -> _Memory
+
+      # CGColorCreateSRGB.
+      def CGColorCreateSRGB: (Float red, Float green, Float blue, Float alpha) -> Object
+
+      # CGContextSetLineJoin.
+      def CGContextSetLineJoin: (Object context, Integer join) -> void
+
+      # CGContextSetLineCap.
+      def CGContextSetLineCap: (Object context, Integer cap) -> void
+
+      # CGContextSetInterpolationQuality.
+      def CGContextSetInterpolationQuality: (Object context, Integer quality) -> void
+
+      # CGContextSaveGState.
+      def CGContextSaveGState: (Object context) -> void
+
+      # CGContextRestoreGState.
+      def CGContextRestoreGState: (Object context) -> void
+
+      # CGContextConcatCTM.
+      def CGContextConcatCTM: (Object context, Object transform) -> void
+
+      # CGContextGetCTM.
+      def CGContextGetCTM: (Object context) -> _Transform
+
+      # CGContextSetAlpha.
+      def CGContextSetAlpha: (Object context, Float alpha) -> void
+
+      # CGContextBeginTransparencyLayer.
+      def CGContextBeginTransparencyLayer: (Object context, nil auxiliary) -> void
+
+      # CGContextEndTransparencyLayer.
+      def CGContextEndTransparencyLayer: (Object context) -> void
+
+      # CGContextBeginPath.
+      def CGContextBeginPath: (Object context) -> void
+
+      # CGContextAddRect.
+      def CGContextAddRect: (Object context, Object rect) -> void
+
+      # CGContextMoveToPoint.
+      def CGContextMoveToPoint: (Object context, Float? across, Float? down) -> void
+
+      # CGContextAddLineToPoint.
+      def CGContextAddLineToPoint: (Object context, Float? across, Float? down) -> void
+
+      # CGContextAddCurveToPoint.
+      def CGContextAddCurveToPoint: (Object context, Float? first_across, Float? first_down, Float? second_across, Float? second_down, Float? across, Float? down) -> void
+
+      # CGContextClosePath.
+      def CGContextClosePath: (Object context) -> void
+
+      # CGContextDrawPath.
+      def CGContextDrawPath: (Object context, Integer mode) -> void
+
+      # CGContextClip.
+      def CGContextClip: (Object context) -> void
+
+      # CGContextSetLineWidth.
+      def CGContextSetLineWidth: (Object context, Float width) -> void
+
+      # CGContextSetTextDrawingMode.
+      def CGContextSetTextDrawingMode: (Object context, Integer mode) -> void
+
+      # CGContextSetTextPosition.
+      def CGContextSetTextPosition: (Object context, Float across, Float down) -> void
+
+      # CGContextSetShadowWithColor.
+      def CGContextSetShadowWithColor: (Object context, Object offset, Float blur, Object color) -> void
+
+      # CGContextDrawImage.
+      def CGContextDrawImage: (Object context, Object rect, Object image) -> void
+
+      # CGImageSourceCreateWithData.
+      def CGImageSourceCreateWithData: (Object data, nil options) -> Object
+
+      # CGImageSourceCreateImageAtIndex.
+      def CGImageSourceCreateImageAtIndex: (Object source, Integer index, nil options) -> Object
+
+      # CTFontDescriptorCreateWithAttributes.
+      def CTFontDescriptorCreateWithAttributes: (Hash[Object, Object] attributes) -> Object
+
+      # CTFontCreateWithFontDescriptor.
+      def CTFontCreateWithFontDescriptor: (Object descriptor, Float size, nil matrix) -> Object
+
+      # CTFontCreateUIFontForLanguage.
+      def CTFontCreateUIFontForLanguage: (Integer kind, Float size, nil language) -> Object
+
+      # CTFontCopyFamilyName.
+      def CTFontCopyFamilyName: (Object font) -> String
+
+      # CTFontGetAscent.
+      def CTFontGetAscent: (Object font) -> Float
+
+      # CTFontGetDescent.
+      def CTFontGetDescent: (Object font) -> Float
+
+      # CTFontGetCapHeight.
+      def CTFontGetCapHeight: (Object font) -> Float
+
+      # CTLineCreateWithAttributedString.
+      def CTLineCreateWithAttributedString: (Object string) -> Object
+
+      # CTLineGetTypographicBounds.
+      def CTLineGetTypographicBounds: (Object line, nil ascent, nil descent, nil leading) -> Float
+
+      # CTLineDraw.
+      def CTLineDraw: (Object line, Object context) -> void
+    end
+
+    # A C struct type, which makes a struct of its fields.
+    interface _Struct
+      # A struct of +fields+, in order.
+      def []: (*Float fields) -> Object
+    end
+
+    # A CGAffineTransform's six numbers.
+    interface _Transform
+      # How far x goes along x.
+      def a: () -> Float
+
+      # How far x goes along y.
+      def b: () -> Float
+
+      # How far y goes along x.
+      def c: () -> Float
+
+      # How far y goes along y.
+      def d: () -> Float
+
+      # The move along x.
+      def tx: () -> Float
+
+      # The move along y.
+      def ty: () -> Float
+    end
+
+    # Memory that a C function gave, as a pointer.
+    interface _Memory
+      # The first +count+ bytes, as a binary String.
+      def read_bytes: (Integer count) -> String
+    end
+
+    # The class NSData.
+    interface _DataClass
+      # NSData of +length+ of +bytes+.
+      def data_with_bytes: (String bytes, length: Integer) -> Object
+    end
+
+    # The class NSAttributedString.
+    interface _AttributedStringClass
+      # A string waiting to be initialized.
+      def alloc: () -> _AttributedString
+    end
+
+    # An NSAttributedString waiting to be initialized.
+    interface _AttributedString
+      # +text+ with +attributes+.
+      def init_with_string: (String text, attributes: Hash[Object, Object]) -> Object
+    end
+  end
+end

@@ -1,0 +1,9 @@
+#!/bin/sh
+
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Sets a clone up: mise installs the tools that mise.toml pins, then runs its
+# setup task.
+mise trust -q mise.toml
+exec mise run setup

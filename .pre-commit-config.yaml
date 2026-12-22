@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# The gate, before every commit, over the files the commit will hold.
+repos:
+  - repo: local
+    hooks:
+      -   id: bundle-check
+          name: Check Gemfile.lock
+          entry: bundle check
+          language: system
+          files: (Gemfile|Gemfile\.lock|\.gemspec)$
+          pass_filenames: false
+      -   id: rake
+          name: rake
+          entry: bundle exec rake staged
+          language: system
+          pass_filenames: false

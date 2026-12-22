@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Ruby's fiddle, as far as rostrum-asobi uses it. RBS has no signatures for it.
+module Fiddle
+  # C's +int+.
+  TYPE_INT: Integer
+
+  # C's +intptr_t+.
+  TYPE_INTPTR_T: Integer
+
+  # The C library +library+, or, for +nil+, the one that runs Ruby.
+  def self.dlopen: (String? library) -> Handle
+
+  # A C library.
+  class Handle
+    # The address of the function +name+.
+    def []: (String name) -> Integer
+  end
+
+  # A C function.
+  class Function
+    # The function at +address+, taking +arguments+ and returning +result+.
+    def initialize: (Integer address, Array[Integer] arguments, Integer result) -> void
+
+    # What the function returns.
+    def call: (*Integer arguments) -> Integer
+  end
+end

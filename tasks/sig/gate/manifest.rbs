@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Gate
+  # The manifest.yaml of a folder of signatures, in which RBS reads the
+  # libraries whose types the signatures name.
+  class Manifest
+    # The manifest at +path+, which may not exist.
+    def initialize: (String path) -> void
+
+    # The name of each library the manifest's +dependencies+ list, in order;
+    # none when there is no manifest.
+    def libraries: () -> Array[String]
+
+    private def dependencies: () -> Array[Hash[String, String]]
+
+    @path: String
+  end
+end

@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Gate
+  # The checks of the gate, run at once, each in a separate process.
+  class Checks
+    # The checks named +names+, each run as the command that +command+ gives
+    # for its name, by default <tt>rake NAME</tt> in the Ruby running now.
+    def initialize: (Array[String] names, ?command: ^(String) -> Array[String]) -> void
+
+    # Starts every check, prints each one's output whole to +out+ in the order
+    # of the names, once it ends, and returns the names of those that failed.
+    def run: (IO | StringIO out) -> Array[String]
+
+    @names: Array[String]
+
+    @command: ^(String) -> Array[String]
+
+    # One check, which starts running in a thread when it is made.
+    class Check
+      # Starts the check named +name+ as +command+.
+      def initialize: (String name, Array[String] command) -> void
+
+      # Waits for the check to end, prints its name and its output to +out+,
+      # and returns its name when it failed, or +nil+.
+      def report: (IO | StringIO out) -> String?
+
+      @name: String
+
+      @run: Thread
+    end
+  end
+end

@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# The libraries whose types the signatures name, in the format of RBS's
+# manifest.yaml (Gate::Package#libraries): rostrum, and the gems its
+# signatures name.
+dependencies:
+  - name: rostrum
+  - name: io-nonblock
+  - name: json
+  - name: tmpdir
+  - name: fileutils

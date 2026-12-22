@@ -1,0 +1,22 @@
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    The tests of each package cover every line, branch, and method of its lib/,
+    and SimpleCov fails the package's tests when a file falls below 100%.
+    SimpleCov leaves code out of what it counts where a comment says so: the
+    # simplecov:disable directive, after code or alone on a line, and the :nocov:
+    markers around code, or another word set for them with nocov_token, or
+    skip_token, its alias. It also leaves out each file that an add_filter in its
+    configuration matches. The project bans each, so that a line that no test is
+    held to has a reason on the record.
+
+    The pattern matches each form SimpleCov 1.3.2 reads: the directive, with any
+    spaces or tabs around the # and the colon, the marker, the two settings that
+    rename it, and add_filter. # simplecov:enable, which hides nothing, is left
+    alone. The glob covers every Ruby file git tracks, Rake tasks included.
+    """#
+files "{**/*.rb,**/*.rake,**/*.gemspec,**/Gemfile,Rakefile,Steepfile,**/exe/*}"
+pattern #"nocov|skip_token|add_filter|#[^\S\n]*simplecov[^\S\n]*:[^\S\n]*disable\b"#
+
+seal "sha256:de0617a0b011f19397303c714f55d2f5e7d764a8e5664a0be9680ab377f56f7a"

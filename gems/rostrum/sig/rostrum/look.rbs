@@ -1,0 +1,120 @@
+# SPDX-FileCopyrightText: 2026 setdef
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Rostrum
+  # How a fill or a line is painted: in a color, or not at all.
+  type paint = Color | :none
+
+  # Something done to a styled picture once it is drawn.
+  type effect = Shadow | Clip
+
+  # What a camera puts effects on: one method for each kind of effect,
+  # which the effect's +apply+ calls.
+  interface _Layer
+    # Puts +shadow+ under the layer.
+    def shadow: (Shadow shadow) -> void
+
+    # Shows the layer only through +clip+'s window.
+    def clip: (Clip clip) -> void
+  end
+
+  # How a picture is painted. Its fill, line, and line width hold for
+  # everything inside it that has none of its own; +nil+ means as around
+  # it, and around everything is a black fill, no line, and a line 1 pixel
+  # wide. Lines join and end round.
+  #
+  # A look with an opacity, or with effects, draws what is inside as one
+  # layer: its parts, then the opacity, which fades the layer whole, so
+  # overlapping parts never show through each other, then each effect in
+  # turn, the first innermost.
+  class Look < Data
+    # A look with any of +fill+, +stroke+, +stroke_width+, +opacity+, and
+    # +effects+; each left out is as around it, and effects none.
+    def self.new: (?fill: paint?, ?stroke: paint?, ?stroke_width: Float?, ?opacity: Float?, ?effects: Array[effect]) -> instance
+
+    def initialize: (?fill: paint?, ?stroke: paint?, ?stroke_width: Float?, ?opacity: Float?, ?effects: Array[effect]) -> void
+
+    # The fill, or +nil+ for as around it.
+    attr_reader fill: paint?
+
+    # The line, or +nil+ for as around it.
+    attr_reader stroke: paint?
+
+    # How wide the line is, or +nil+ for as around it.
+    attr_reader stroke_width: Float?
+
+    # How opaque the layer is, from 0 to 1, or +nil+ for 1.
+    attr_reader opacity: Float?
+
+    # The effects, the first innermost.
+    attr_reader effects: Array[effect]
+
+    # Its fill, line, and line width, the paints that a look inside it
+    # takes where it has none.
+    def paints: () -> { fill: paint?, stroke: paint?, stroke_width: Float? }
+
+    # The look inside +around+: its fill, line, and line width, or
+    # +around+'s where it has none. Its opacity and effects stay its own,
+    # since each layer applies its own.
+    def inside: (Look around) -> Look
+
+    # Whether it draws what is inside it as one layer: when it has an
+    # opacity or effects.
+    def layer?: () -> bool
+
+    # Whether it has a fill to paint, a Color.
+    def fills?: () -> bool
+
+    # Whether it has a line to paint, a Color.
+    def strokes?: () -> bool
+
+    # The look around everything: a black fill, no line, and a line 1 pixel
+    # wide. A camera starts a picture inside it.
+    AROUND: Look
+  end
+
+  # A shadow under the layer, the layer's shape in +color+, moved +right+
+  # and +down+, blurred by a Gaussian whose standard deviation is +blur+,
+  # and as opaque as +opacity+. With no move, it is a glow.
+  class Shadow < Data
+    # A shadow in +color+, moved +right+ and +down+ (0 unless given),
+    # blurred by +blur+ (0 unless given), at +opacity+ (1 unless given).
+    def self.new: (color: Color, ?right: Float, ?down: Float, ?blur: Float, ?opacity: Float) -> instance
+
+    def initialize: (color: Color, ?right: Float, ?down: Float, ?blur: Float, ?opacity: Float) -> void
+
+    # How far right it is moved.
+    attr_reader right: Float
+
+    # How far down it is moved.
+    attr_reader down: Float
+
+    # The blur's standard deviation.
+    attr_reader blur: Float
+
+    # Its color.
+    attr_reader color: Color
+
+    # How opaque it is, from 0 to 1.
+    attr_reader opacity: Float
+
+    # Hands it to +layer+'s +shadow+.
+    def apply: (_Layer layer) -> void
+  end
+
+  # A window: only the parts of the layer inside the window's shapes
+  # show, with smooth edges. The window's colors don't matter.
+  class Clip < Data
+    # A clip to +window+.
+    def self.new: (window: picture) -> instance
+                | (picture window) -> instance
+
+    def initialize: (window: picture) -> void
+
+    # The picture whose shapes the layer shows through.
+    attr_reader window: picture
+
+    # Hands it to +layer+'s +clip+.
+    def apply: (_Layer layer) -> void
+  end
+end
