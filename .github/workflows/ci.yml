@@ -172,18 +172,15 @@ jobs:
 
   # Rostrum's documentation site, built by the release of RDoculous that this
   # job pins: the workflow installs the release whose tag points at the
-  # commit pinned here. Only a run for trunk that published a release of any
-  # gem deploys, since only trunk may deploy to the github-pages environment,
-  # and a tag that a person pushed leaves the next release from trunk to
-  # deploy. GitHub starts no workflow for a release that a run publishes with
-  # its token, so the site is a job of this run, after the release job. After
-  # a failure, run only this job again: a rerun of the whole run finds the
-  # releases published, so its published output is false and this job is
-  # skipped.
+  # commit pinned here, and builds trunk's docs from its tip. Each run for trunk
+  # deploys, whether or not it released a gem, so the site has trunk's docs as
+  # they are now. Only trunk may deploy to the github-pages environment. The
+  # job runs after the release job, so that the site has each release that the
+  # run published.
   docs:
     name: Docs site
     needs: release
-    if: ${{ github.ref == 'refs/heads/trunk' && needs.release.outputs.published == 'true' }}
+    if: ${{ github.ref == 'refs/heads/trunk' }}
     uses: setdef/RDoculous/.github/workflows/github-pages.yml@8630f03e5fdf44c159633a99adea13d02e3764fb # v0.8.2
     permissions:
       contents: read

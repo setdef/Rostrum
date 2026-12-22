@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // The settings of Rostrum's documentation site, which ci.yml's Docs site job
-// builds with RDoculous after each release. The job installs the pinned
+// builds with RDoculous in each run for trunk. The job installs the pinned
 // release of RDoculous and reads these settings from trunk's tip, so use a
 // setting only once the pinned release has it.
 name "Rostrum"
